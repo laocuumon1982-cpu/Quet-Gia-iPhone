@@ -121,10 +121,18 @@ def _run(info, log, on_exit, kill_pids=None):
         log(f"♻ Cài bản {info['moi']} – tool tự đóng rồi mở lại (nhật ký: capnhat.log)")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "QGI_"))}
         cmd = [py, helper, args]
+        mlog = os.path.join(app_dir(), "capnhat.log")
+        with open(mlog, "w", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} Tool v{APP_VERSION} gọi trình cài bản {info.get('moi')}: {cmd}\n")
         try:      # DETACHED | NEW_PROCESS_GROUP | BREAKAWAY_FROM_JOB
-            subprocess.Popen(cmd, cwd=tmp, env=env, creationflags=0x00000008 | 0x00000200 | 0x01000000, close_fds=True)
+            proc = subprocess.Popen(cmd, cwd=tmp, env=env, creationflags=0x00000008 | 0x00000200 | 0x01000000,
+                                    close_fds=True)
         except OSError:
-            subprocess.Popen(cmd, cwd=tmp, env=env, creationflags=0x00000008 | 0x00000200, close_fds=True)
+            proc = subprocess.Popen(cmd, cwd=tmp, env=env, creationflags=0x00000008 | 0x00000200, close_fds=True)
+        time.sleep(2)
+        if proc.poll() is not None:          # trình cài thoát ngay = bị chặn / lỗi -> KHÔNG tắt tool
+            raise RuntimeError(f"Trình cài không chạy được (mã {proc.returncode}). Có thể phần mềm diệt virus "
+                               "đã chặn – hãy tải zip trên GitHub và giải nén đè thủ công.")
         state["xong"] = True
         time.sleep(1.5)                 # để giao diện kịp nhận trạng thái
         if on_exit:

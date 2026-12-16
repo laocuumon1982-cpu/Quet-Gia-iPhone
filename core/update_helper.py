@@ -22,7 +22,7 @@ def main():
     with open(sys.argv[1], encoding="utf-8") as f:
         a = json.load(f)
     src, dst, pid, tmp = a["src"], a["dst"], int(a["pid"]), a["tmp"]
-    logf = open(os.path.join(dst, "capnhat.log"), "w", encoding="utf-8")
+    logf = open(os.path.join(dst, "capnhat.log"), "a", encoding="utf-8")
 
     def log(*m):
         logf.write(time.strftime("%H:%M:%S ") + " ".join(str(x) for x in m) + "\n")

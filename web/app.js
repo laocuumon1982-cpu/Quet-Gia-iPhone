@@ -670,7 +670,11 @@ async function pollUpdate() {
     }
     $("#updBar").style.width = s.pct + "%";
     $("#updSt").textContent = s.loi ? "Lỗi: " + s.loi : s.buoc + (s.pct && s.pct < 100 ? " " + s.pct + "%" : "");
-    if (s.loi) { clearInterval(t); $("#dlgNo").hidden = false; }
+    if (s.loi) {
+      clearInterval(t); $("#dlgNo").hidden = false;
+      $("#updSt").innerHTML = "Lỗi: " + esc(s.loi) + `<br><a href="#" id="updMan">Mở trang tải bản mới (GitHub)</a> – tải file zip, tắt tool, giải nén đè.`;
+      $("#updMan").onclick = ev => { ev.preventDefault(); api("open_url", (updInfo && updInfo.trang) || "https://github.com/laocuumon1982-cpu/Quet-Gia-iPhone/releases"); };
+    }
   }, 500);
 }
 $("#bUpd").onclick = () => checkUpdate(true);

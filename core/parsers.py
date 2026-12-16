@@ -672,7 +672,7 @@ class Generic:
 PARSERS = [Haravan("Hoàng Phát 360", "hoangphat360.vn"), CellphoneS(), DiDongViet(), MinhTuan(),
            PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay",), only_prefer=True),
            PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True, browser_label="~Hoặc"),
-           PagePrice("Hoàng Hà Mobile", "hoanghamobile.com")]
+           PagePrice("Hoàng Hà Mobile", "hoanghamobile.com", browser_label="~Giá bán")]
 GENERIC = Generic()
 
 
