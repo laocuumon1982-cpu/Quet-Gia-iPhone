@@ -316,6 +316,10 @@ class PagePrice:
     Ghi 1 dòng màu "Giá chung". Không thấy giá -> "Liên hệ"."""
     COLOR = "Giá chung"
 
+    browser_colors = True        # giá đổi theo màu bằng JavaScript -> bấm từng màu bằng Edge ẩn
+    GENERIC_COLORS = ["trắng", "đen", "bạc", "xanh", "đỏ", "cam", "tím", "vàng", "hồng", "trời đêm", "băng thanh",
+                      "titan", "star white", "night sky", "silver", "black", "white", "blue", "orange", "gold"]
+
     def __init__(self, name, domain, prefer=(), keep_query=False, only_prefer=False):
         self.name, self.domain, self.prefer, self.keep_query = name, domain, prefer, keep_query
         self.only_prefer = only_prefer          # True: chỉ lấy giá có nhãn, không lấy giá khác

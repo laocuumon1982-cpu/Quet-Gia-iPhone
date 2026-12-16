@@ -82,3 +82,10 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
   - 24hStore: CHỈ lấy "Giá Mua Ngay" (không lấy Giá Thu Cũ / DEAL Sốc); trang không có Giá Mua Ngay thì ghi "Liên hệ".
   - Hoàng Hà: lấy giá ở nút dung lượng đang xem.
   - FPT Shop: link giữ nguyên `?sku=…`, vì mỗi sku là một dung lượng.
+
+## Bản 2.7
+- 24hStore, FPT Shop, Hoàng Hà Mobile: **lấy giá theo từng màu**. Tool mở trang bằng Microsoft Edge chạy ẩn (Edge có sẵn trên Windows), bấm lần lượt từng nút màu rồi đọc giá:
+  - 24hStore: đọc giá ở ô **Giá Mua Ngay** sau khi bấm từng màu.
+  - FPT Shop, Hoàng Hà: đọc giá bán chính sau khi bấm từng màu.
+- Nếu không mở được Edge hoặc không thấy nút màu, tool lấy 1 giá chung cho cả trang như trước và ghi lý do vào Nhật ký.
+- Gói kèm thư viện Playwright (khoảng 40 MB) để điều khiển Edge. Không phải tải thêm trình duyệt.

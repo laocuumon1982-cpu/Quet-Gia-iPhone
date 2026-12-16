@@ -11,6 +11,31 @@ def _has_price(sp):
                                                    for m in sp["mau"])
 
 
+def _color_words():
+    from .groups import MODEL_COLORS
+    from .parsers import PagePrice
+    words = set(PagePrice.GENERIC_COLORS)
+    for lst in MODEL_COLORS.values():
+        for names in lst:
+            words.update(names)
+    return sorted(words, key=len, reverse=True)
+
+
+def _browser_colors(p, u, render_colors, log):
+    """Shop đổi giá theo màu bằng JavaScript: mở Edge ẩn, bấm từng màu, đọc giá. Lỗi -> None (dùng cách thường)."""
+    try:
+        html, pairs = render_colors(u, _color_words(), p.prefer[0] if p.prefer else None)
+    except Exception as e:                  # noqa: BLE001
+        log(f"  ! Không mở được trình duyệt ẩn ({e}) – lấy giá chung")
+        return None
+    sp = p.parse_product(html)
+    if not pairs:
+        log("  ! Không thấy nút màu – lấy giá chung")
+        return sp
+    sp["mau"] = [{"ten": n, "gia": g, "trang_thai": "Còn hàng" if g else "Liên hệ"} for n, g in pairs]
+    return sp
+
+
 def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
     scan_id = db.start_scan()
     rows, n_err = [], 0
@@ -20,12 +45,18 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
     follow = cfg.get("tu_tim_dung_luong", True)
     renderer = None
 
-    def render(u):
+    def _renderer():
         nonlocal renderer
         if renderer is None:
             from .render import EdgeRenderer
             renderer = EdgeRenderer(log)
-        return renderer.get_html(u, timeout)
+        return renderer
+
+    def render(u):
+        return _renderer().get_html(u, timeout)
+
+    def render_colors(u, words, label):
+        return _renderer().color_prices(u, words, label, timeout)
 
     def err(url, msg):
         nonlocal n_err
@@ -65,7 +96,13 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                 progress(i, i + len([q for q in queue if q[2] not in done]), u)
             time.sleep(delay)
             sp, html, how = None, "", "nhanh"
-            if mode != "edge":
+            if getattr(p, "browser_colors", False):
+                sp = _browser_colors(p, u, render_colors, log)
+                if sp is not None:
+                    how = "edge"
+            if sp is not None:
+                pass
+            elif mode != "edge":
                 try:
                     html = get_html(u, timeout)
                     sp = p.parse_product(html)

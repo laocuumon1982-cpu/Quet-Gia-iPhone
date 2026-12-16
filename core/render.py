@@ -1,12 +1,85 @@
-"""Mở trang bằng Microsoft Edge chạy ẩn (Playwright) khi HTML tải thẳng không có giá theo màu
-(trang dựng giá bằng JavaScript). Edge có sẵn trên mọi máy Windows 10/11 nên không phải tải thêm trình duyệt."""
+"""Mở trang bằng Microsoft Edge chạy ẩn (Playwright, dùng Edge có sẵn trên Windows 10/11) để:
+  - bấm lần lượt từng nút màu rồi đọc giá của màu đó (24hStore, FPT Shop, Hoàng Hà – giá đổi theo màu bằng JavaScript)
+  - lấy HTML sau khi trang chạy JavaScript (dự phòng)."""
 import threading
 
-_PRICE_JS = r"""() => {
-  const t = document.body ? document.body.innerText : "";
-  const i = t.indexOf("Màu sắc");
-  return i >= 0 && /\d{1,3}(\.\d{3}){2,}\s*[đ₫]|liên hệ|hết hàng/i.test(t.slice(i, i + 800));
+# Đánh dấu các nút màu: phần tử nhỏ nhất có chữ là tên màu, bấm được, nằm gần tên máy (H1)
+_MARK_JS = r"""(words) => {
+  const norm = s => (s || '').replace(/\s+/g, ' ').trim();
+  document.querySelectorAll('[data-qgi]').forEach(e => e.removeAttribute('data-qgi'));
+  const h1 = document.querySelector('h1');
+  const top0 = h1 ? h1.getBoundingClientRect().top + window.scrollY : 0;
+  const out = [], seen = new Set();
+  const els = document.querySelectorAll('button,a,label,li,p,div,span,strong,b');
+  for (const el of els) {
+    const t = norm(el.innerText);
+    if (!t || t.length > 32 || /\d/.test(t)) continue;
+    const lt = t.toLowerCase();
+    if (!words.some(w => lt === w || lt.startsWith(w + ' '))) continue;
+    if (/cam kết|giá|mua|trả góp|thu cũ|ưu đãi|xem|chi tiết|camera|đánh giá|so sánh|giao hàng/.test(lt)) continue;
+    if ([...el.children].some(ch => norm(ch.innerText) === t)) continue;          // lấy phần tử trong cùng
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) continue;
+    const y = r.top + window.scrollY;
+    if (h1 && (y < top0 - 300 || y > top0 + 1600)) continue;                      // gần khu vực mua hàng
+    let c = el, ok = false;
+    for (let k = 0; k < 5 && c; k++, c = c.parentElement) {
+      const cs = getComputedStyle(c);
+      if (cs.cursor === 'pointer' || /^(BUTTON|A|LABEL)$/.test(c.tagName) || c.getAttribute('role') === 'button'
+          || c.querySelector(':scope > input[type=radio]')) { ok = true; break; }
+    }
+    if (!ok || seen.has(lt)) continue;
+    seen.add(lt);
+    el.setAttribute('data-qgi', String(out.length));
+    out.push(t);
+  }
+  return out;
 }"""
+
+# Bấm 1 nút màu (bằng JavaScript nên không bị popup/cookie che)
+_CLICK_JS = r"""(i) => {
+  const el = document.querySelector('[data-qgi="' + i + '"]');
+  if (!el) return false;
+  let c = el;
+  for (let k = 0; k < 5 && c; k++, c = c.parentElement) {
+    if (/^(BUTTON|A|LABEL)$/.test(c.tagName) || getComputedStyle(c).cursor === 'pointer') break;
+  }
+  (c || el).click();
+  const inp = (c || el).querySelector && (c || el).querySelector('input[type=radio]');
+  if (inp) inp.click();
+  return true;
+}"""
+
+# Đọc giá: theo nhãn (vd "Giá Mua Ngay") hoặc giá đầu tiên sau tên máy
+_PRICE_JS = r"""(label) => {
+  const PR = /(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|₫)(?!\s*\/)/;
+  const norm = s => (s || '').replace(/\s+/g, ' ').trim();
+  if (label) {
+    const L = label.toLowerCase();
+    const cands = [...document.querySelectorAll('body *')].filter(e => {
+      const t = norm(e.innerText).toLowerCase();
+      return t === L || (t.length < 40 && t.startsWith(L) && ![...e.children].some(ch => norm(ch.innerText).toLowerCase().startsWith(L)));
+    });
+    for (const e of cands) {
+      let c = e;
+      for (let k = 0; k < 4 && c; k++, c = c.parentElement) {
+        const t = norm(c.innerText);
+        const i = t.toLowerCase().indexOf(L);
+        const m = PR.exec(t.slice(i + L.length));
+        if (m) return m[1];
+      }
+    }
+    return null;
+  }
+  const h1 = document.querySelector('h1');
+  const body = norm(document.body.innerText);
+  let start = 0;
+  if (h1) { const i = body.indexOf(norm(h1.innerText)); if (i >= 0) start = i; }
+  const m = PR.exec(body.slice(start, start + 6000));
+  return m ? m[1] : null;
+}"""
+
+_PRICE_READY_JS = r"""() => /\d{1,3}(?:[.,]\d{3}){2,}\s*(?:đ|₫)/.test(document.body ? document.body.innerText : '')"""
 
 
 class EdgeRenderer:
@@ -30,28 +103,63 @@ class EdgeRenderer:
                 last = e
         if not self._browser:
             raise RuntimeError(f"Không mở được Edge/Chrome: {last}")
-        self._ctx = self._browser.new_context(locale="vi-VN", viewport={"width": 1280, "height": 900})
+        self._ctx = self._browser.new_context(locale="vi-VN", viewport={"width": 1366, "height": 900},
+                                              geolocation=None, permissions=[])
         self._ctx.route("**/*", lambda r: r.abort() if r.request.resource_type in ("image", "media", "font")
                         else r.continue_())
 
+    def _ensure(self):
+        if self.failed:
+            raise RuntimeError(self.failed)
+        if not self._browser:
+            try:
+                self._start()
+            except Exception as e:          # noqa: BLE001
+                self.failed = str(e)
+                raise
+
+    def _open(self, url, timeout):
+        page = self._ctx.new_page()
+        page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
+        try:
+            page.wait_for_function(_PRICE_READY_JS, timeout=15000)
+        except Exception:                   # noqa: BLE001
+            pass
+        page.wait_for_timeout(800)
+        return page
+
     def get_html(self, url, timeout=30):
         with self._lock:
-            if self.failed:
-                raise RuntimeError(self.failed)
-            if not self._browser:
-                try:
-                    self._start()
-                except Exception as e:      # noqa: BLE001
-                    self.failed = str(e)
-                    raise
-            page = self._ctx.new_page()
+            self._ensure()
+            page = self._open(url, timeout)
             try:
-                page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
-                try:
-                    page.wait_for_function(_PRICE_JS, timeout=15000)
-                except Exception:           # noqa: BLE001
-                    pass
                 return page.content()
+            finally:
+                page.close()
+
+    def color_prices(self, url, words, label=None, timeout=30):
+        """Trả về (html, [(tên màu, giá int|None)]) – bấm từng màu rồi đọc giá."""
+        with self._lock:
+            self._ensure()
+            page = self._open(url, timeout)
+            try:
+                html = page.content()
+                colors = page.evaluate(_MARK_JS, [w.lower() for w in words])
+                out = []
+                for i, name in enumerate(colors):
+                    try:
+                        page.evaluate(_MARK_JS, [w.lower() for w in words])   # đánh dấu lại (trang có thể vẽ lại)
+                        page.evaluate(_CLICK_JS, i)
+                        try:
+                            page.wait_for_load_state("domcontentloaded", timeout=8000)
+                        except Exception:   # noqa: BLE001
+                            pass
+                        page.wait_for_timeout(1300)
+                        p = page.evaluate(_PRICE_JS, label)
+                    except Exception:       # noqa: BLE001
+                        p = None
+                    out.append((name, int("".join(ch for ch in p if ch.isdigit())) if p else None))
+                return html, out
             finally:
                 page.close()
 
