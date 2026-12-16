@@ -76,7 +76,8 @@ def table_to_html(rows):
     for row in rows:
         out.append("<tr>")
         for c in row:
-            st = ["border:1px solid #bfbfbf", "padding:2px 6px", "text-align:center"]
+            # mso-number-format '@' = ô dạng chữ: Excel giữ nguyên "61.990" (không hiểu thành số thập phân 61,99)
+            st = ["border:1px solid #bfbfbf", "padding:2px 6px", "text-align:center", "mso-number-format:'\\@'"]
             if c.get("bold"):
                 st.append("font-weight:bold")
             if c.get("red"):

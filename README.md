@@ -166,3 +166,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản Google Apps Script (appsscript/QuetGia_Sheet.gs)
 - Chạy ngay trong Google Sheet (menu "💲 Quét giá"): quét, tự quét 15/30/60 phút, tab LINK / CAI_DAT / BANG_GIA / GIA / LICH_SU.
 - Cùng cách đọc giá đã chốt với tool PC cho Hoàng Phát 360, CellphoneS, Di Động Việt, Minh Tuấn. 24hStore, FPT, Hoàng Hà: 1 "Giá chung" mỗi dung lượng (Apps Script không bấm được nút màu).
+
+## Bản 2.9.16
+- Copy dán vào Excel: giá giữ đúng "61.990" (ô dạng chữ). Trước đây Excel (định dạng số kiểu Mỹ) hiểu "61.990" là số thập phân 61,99 nên mất số 0 cuối.
