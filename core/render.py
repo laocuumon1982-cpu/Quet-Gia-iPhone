@@ -54,6 +54,8 @@ _CLICK_JS = r"""(i) => {
 _PRICE_JS = r"""(label) => {
   const PR = /(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|₫)(?!\s*\/)/;
   const norm = s => (s || '').replace(/\s+/g, ' ').trim();
+  let soft = false;                       // nhãn bắt đầu bằng "~": không thấy theo nhãn thì lấy giá chữ to nhất
+  if (label && label[0] === '~') { soft = true; label = label.slice(1); }
   if (label) {
     // Ô có nhãn (vd 24hStore "Giá Mua Ngay"): chỉ lấy giá CHỮ TO trong đúng ô đó, đang hiện trên màn hình,
     // bỏ giá chữ nhỏ bị gạch ngang và bỏ các khung ẩn (popup, thanh mua nhanh...)
@@ -90,7 +92,7 @@ _PRICE_JS = r"""(label) => {
         if (best) return best;
       }
     }
-    return null;
+    if (!soft) return null;
   }
   // Không có nhãn: giá bán chính = số tiền chữ TO NHẤT gần tên máy (bỏ giá gạch ngang, giá trả góp /tháng)
   const h1 = document.querySelector('h1');

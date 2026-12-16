@@ -146,3 +146,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.11
 - Minh Tuấn Mobile: giá từng màu lấy trong chính ô màu của khối "Màu sắc" (không lấy "Giá bán" hay giá nút dung lượng).
+
+## Bản 2.9.12
+- FPT Shop: lấy giá chữ to trong khung giá phía trên (khung có chữ "Hoặc", bên trái), không lấy giá trả góp /tháng, giá thanh dính đầu trang hay giá ở "Ưu đãi được hưởng".
+- Cập nhật: bỏ PowerShell (hay bị phần mềm diệt virus chặn). Trình cài chạy bằng Python của bản mới: chờ tool cũ thoát, đóng cửa sổ cũ, chép đè (thử lại khi file bị khoá), mở lại tool; ghi `capnhat.log`.

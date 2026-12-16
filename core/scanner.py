@@ -32,7 +32,8 @@ def _color_words(p=None):
 def _browser_colors(p, u, render_colors, log):
     """Shop đổi giá theo màu bằng JavaScript: mở Edge ẩn, bấm từng màu, đọc giá. Lỗi -> None (dùng cách thường)."""
     try:
-        html, pairs = render_colors(u, _color_words(p), p.prefer[0] if p.prefer else None)
+        html, pairs = render_colors(u, _color_words(p),
+                                    getattr(p, "browser_label", None) or (p.prefer[0] if p.prefer else None))
     except Exception as e:                  # noqa: BLE001
         log(f"  ! Không mở được trình duyệt ẩn ({e}) – lấy giá chung")
         return None

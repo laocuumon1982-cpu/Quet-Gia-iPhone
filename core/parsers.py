@@ -428,8 +428,9 @@ class PagePrice:
     GENERIC_COLORS = ["trắng", "đen", "bạc", "xanh", "đỏ", "cam", "tím", "vàng", "hồng", "trời đêm", "băng thanh",
                       "titan", "star white", "night sky", "silver", "black", "white", "blue", "orange", "gold"]
 
-    def __init__(self, name, domain, prefer=(), keep_query=False, only_prefer=False):
+    def __init__(self, name, domain, prefer=(), keep_query=False, only_prefer=False, browser_label=None):
         self.name, self.domain, self.prefer, self.keep_query = name, domain, prefer, keep_query
+        self.browser_label = browser_label      # nhãn dùng khi bấm màu bằng Edge (vd FPT: khung có chữ "Hoặc")
         self.only_prefer = only_prefer          # True: chỉ lấy giá có nhãn, không lấy giá khác
 
     def is_category(self, url):
@@ -670,7 +671,7 @@ class Generic:
 
 PARSERS = [Haravan("Hoàng Phát 360", "hoangphat360.vn"), CellphoneS(), DiDongViet(), MinhTuan(),
            PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay",), only_prefer=True),
-           PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True),
+           PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True, browser_label="~Hoặc"),
            PagePrice("Hoàng Hà Mobile", "hoanghamobile.com")]
 GENERIC = Generic()
 

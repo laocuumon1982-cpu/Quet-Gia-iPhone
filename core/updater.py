@@ -4,6 +4,7 @@
 - Cập nhật: tải zip -> giải nén vào thư mục tạm -> tool tự thoát -> script PowerShell chép đè file chương trình
   (KHÔNG đụng data.db, config.json, backup, ui_profile, thư mục "Cấu hình") -> mở lại tool.
 """
+import json
 import os
 import re
 import subprocess
@@ -59,16 +60,16 @@ def check(timeout=20):
     return out
 
 
-def start(info, log=print, on_exit=None):
+def start(info, log=print, on_exit=None, kill_pids=None):
     """Tải + cài trong luồng nền. on_exit(): hàm thoát tool (gọi khi script cập nhật đã chạy)."""
     if state["buoc"] and not state["xong"] and not state["loi"]:
         return False
     state.update(buoc="Đang tải…", pct=0, loi="", xong=False)
-    threading.Thread(target=_run, args=(info, log, on_exit), daemon=True).start()
+    threading.Thread(target=_run, args=(info, log, on_exit, kill_pids), daemon=True).start()
     return True
 
 
-def _run(info, log, on_exit):
+def _run(info, log, on_exit, kill_pids=None):
     try:
         tmp = tempfile.mkdtemp(prefix="qgi_update_")
         zpath = os.path.join(tmp, info.get("ten") or "update.zip")
@@ -107,14 +108,23 @@ def _run(info, log, on_exit):
                 os.remove(p)
         if os.name != "nt":
             raise RuntimeError("Chỉ cập nhật tự động trên Windows")
-        ps1 = _write_script(tmp, src)
+        # Trình cài chạy bằng Python của bản MỚI (không dùng PowerShell – hay bị phần mềm diệt virus chặn)
+        py = os.path.join(src, "runtime", "pythonw.exe")
+        helper = os.path.join(src, "runtime", "app", "core", "update_helper.py")
+        if not (os.path.isfile(py) and os.path.isfile(helper)):
+            raise RuntimeError("Bản tải về thiếu trình cài (runtime/pythonw.exe hoặc update_helper.py)")
+        args = os.path.join(tmp, "capnhat.json")
+        with open(args, "w", encoding="utf-8") as f:
+            json.dump({"src": src, "dst": app_dir(), "pid": os.getpid(), "tmp": tmp, "ver": info.get("moi"),
+                       "kill": [p for p in (kill_pids or []) if p]}, f, ensure_ascii=False)
         state["buoc"] = "Đang cài – tool sẽ tự mở lại…"
-        log(f"♻ Cài bản {info['moi']} – tool tự đóng rồi mở lại")
-        cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1]
-        try:      # DETACHED | NEW_PROCESS_GROUP | BREAKAWAY_FROM_JOB: script sống tiếp khi tool tự thoát
-            subprocess.Popen(cmd, creationflags=0x00000008 | 0x00000200 | 0x01000000, close_fds=True)
+        log(f"♻ Cài bản {info['moi']} – tool tự đóng rồi mở lại (nhật ký: capnhat.log)")
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "QGI_"))}
+        cmd = [py, helper, args]
+        try:      # DETACHED | NEW_PROCESS_GROUP | BREAKAWAY_FROM_JOB
+            subprocess.Popen(cmd, cwd=tmp, env=env, creationflags=0x00000008 | 0x00000200 | 0x01000000, close_fds=True)
         except OSError:
-            subprocess.Popen(cmd, creationflags=0x00000008 | 0x00000200, close_fds=True)
+            subprocess.Popen(cmd, cwd=tmp, env=env, creationflags=0x00000008 | 0x00000200, close_fds=True)
         state["xong"] = True
         time.sleep(1.5)                 # để giao diện kịp nhận trạng thái
         if on_exit:
@@ -122,56 +132,3 @@ def _run(info, log, on_exit):
     except Exception as e:              # noqa: BLE001
         state["loi"] = str(e)
         log(f"! Cập nhật lỗi: {e}")
-
-
-def _q(s):
-    return "'" + s.replace("'", "''") + "'"
-
-
-def _write_script(tmp, src):
-    dst = app_dir()
-    prof = data_path("ui_profile")
-    exe = os.path.join(dst, "QuetGiaIPhone.exe")
-    lines = [
-        f"$pidOld = {os.getpid()}",
-        f"$src = {_q(src)}",
-        f"$dst = {_q(dst)}",
-        f"$prof = {_q(prof)}",
-        f"$exe = {_q(exe)}",
-        f"$tmp = {_q(tmp)}",
-        "Start-Transcript -Path (Join-Path $dst 'capnhat.log') -Force | Out-Null",
-        "Write-Output ('Cap nhat ' + (Get-Date))",
-        "for ($i = 0; $i -lt 60; $i++) { if (-not (Get-Process -Id $pidOld -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 500 }",
-        "Stop-Process -Id $pidOld -Force -ErrorAction SilentlyContinue",
-        # đóng cửa sổ giao diện cũ (Edge chạy với hồ sơ riêng ui_profile của tool)
-        "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($prof) } | "
-        "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
-        # tắt mọi tiến trình còn chạy từ thư mục tool (vd node.exe của Playwright) để chép đè được
-        "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($dst, [StringComparison]::OrdinalIgnoreCase) } | "
-        "Stop-Process -Force -ErrorAction SilentlyContinue",
-        "Start-Sleep -Milliseconds 800",
-        "robocopy $src $dst /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP /XF data.db config.json quetgia.log | Out-Null",
-        "Write-Output ('robocopy xong, ma ' + $LASTEXITCODE)",
-        # mở lại tool: thử qua Explorer trước (tách hẳn khỏi tiến trình cũ), không thấy chạy thì mở trực tiếp
-        "function Running { @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and "
-        "$_.Path.StartsWith((Join-Path $dst 'runtime'), [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0 }",
-        "$ok = $false",
-        "foreach ($how in 'explorer', 'direct', 'cmd') {",
-        "  Write-Output ('Mo lai tool: ' + $how)",
-        "  try {",
-        "    if ($how -eq 'explorer') { Start-Process -FilePath 'explorer.exe' -ArgumentList ('\"' + $exe + '\"') }",
-        "    elseif ($how -eq 'direct') { Start-Process -FilePath $exe -WorkingDirectory $dst }",
-        "    else { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c start \"\" \"' + $exe + '\"') -WorkingDirectory $dst -WindowStyle Hidden }",
-        "  } catch { Write-Output $_ }",
-        "  for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; if (Running) { $ok = $true; break } }",
-        "  if ($ok) { break }",
-        "}",
-        "Write-Output ('Tool da chay lai: ' + $ok)",
-        "Stop-Transcript | Out-Null",
-        "Start-Sleep -Seconds 2",
-        "Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue",
-    ]
-    p = os.path.join(tmp, "capnhat.ps1")
-    with open(p, "w", encoding="utf-8-sig") as f:      # có BOM để PowerShell 5 đọc đúng tiếng Việt
-        f.write("\r\n".join(lines) + "\r\n")
-    return p

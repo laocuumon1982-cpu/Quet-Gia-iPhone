@@ -298,7 +298,7 @@ class Api:
         info = getattr(self, "_upd", None) or updater.check()
         if not info.get("co_ban_moi"):
             raise ValueError("Đang dùng bản mới nhất")
-        return updater.start(info, self.e.log, on_exit=lambda: os._exit(0))
+        return updater.start(info, self.e.log, on_exit=lambda: os._exit(0), kill_pids=[getattr(self, 'ui_pid', None)])
 
     def update_status(self):
         return dict(updater.state)

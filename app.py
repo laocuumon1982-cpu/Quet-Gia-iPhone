@@ -179,6 +179,7 @@ def main():
         while True:
             time.sleep(3600)
     proc = open_window(url)
+    api.ui_pid = proc.pid if proc else None      # để trình cập nhật đóng cửa sổ cũ
     # Tool chạy tới khi đóng cửa sổ: giao diện gửi "ping" mỗi 3 giây; mất ping 20 giây (và không đang quét) thì thoát.
     time.sleep(8)
     while True:
