@@ -55,18 +55,39 @@ _PRICE_JS = r"""(label) => {
   const PR = /(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|₫)(?!\s*\/)/;
   const norm = s => (s || '').replace(/\s+/g, ' ').trim();
   if (label) {
+    // Ô có nhãn (vd 24hStore "Giá Mua Ngay"): chỉ lấy giá CHỮ TO trong đúng ô đó, đang hiện trên màn hình,
+    // bỏ giá chữ nhỏ bị gạch ngang và bỏ các khung ẩn (popup, thanh mua nhanh...)
     const L = label.toLowerCase();
-    const cands = [...document.querySelectorAll('body *')].filter(e => {
+    const vis = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+      return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity || 1) > 0.05; };
+    const struck = (e, stop) => { for (let c = e; c && c !== stop.parentElement; c = c.parentElement) {
+      if (/line-through/.test(getComputedStyle(c).textDecorationLine) || c.tagName === 'DEL' || c.tagName === 'S' || c.tagName === 'STRIKE') return true; }
+      return false; };
+    const PX = /^(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|₫|VNĐ|vnđ)?$/;
+    const labels = [...document.querySelectorAll('body *')].filter(e => {
       const t = norm(e.innerText).toLowerCase();
-      return t === L || (t.length < 40 && t.startsWith(L) && ![...e.children].some(ch => norm(ch.innerText).toLowerCase().startsWith(L)));
+      if (!(t === L || (t.length < 40 && t.startsWith(L) && !PR.test(t)))) return false;
+      if ([...e.children].some(ch => norm(ch.innerText).toLowerCase().startsWith(L))) return false;
+      return vis(e);
     });
-    for (const e of cands) {
-      let c = e;
+    for (const e of labels) {
+      const lr = e.getBoundingClientRect();
+      let c = e.parentElement;
       for (let k = 0; k < 4 && c; k++, c = c.parentElement) {
-        const t = norm(c.innerText);
-        const i = t.toLowerCase().indexOf(L);
-        const m = PR.exec(t.slice(i + L.length));
-        if (m) return m[1];
+        let best = null, bestSize = 0;
+        for (const x of c.querySelectorAll('*')) {
+          const t = norm(x.innerText);
+          if (!t || t.length > 24) continue;
+          const m = PX.exec(t);
+          if (!m) continue;
+          if ([...x.children].some(ch => norm(ch.innerText) === t)) continue;
+          if (!vis(x) || struck(x, c)) continue;
+          const r = x.getBoundingClientRect();
+          if (r.bottom < lr.top - 2) continue;                 // giá nằm trên nhãn -> không phải của ô này
+          const size = parseFloat(getComputedStyle(x).fontSize) || 0;
+          if (size > bestSize + 0.5) { best = m[1]; bestSize = size; }
+        }
+        if (best) return best;
       }
     }
     return null;

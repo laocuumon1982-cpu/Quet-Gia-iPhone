@@ -120,3 +120,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.4
 - Hoàng Phát 360: màu nào trên web hiện nút **mờ, gạch ngang** (hết hàng, hoặc không có bản New / Chưa active) thì ghi **"Liên hệ"** (chữ đỏ, giữ giá gần nhất). Dòng 17 chỉ lấy bản "Chưa active", không lấy bản "Đã active".
+
+## Bản 2.9.5
+- 24hStore: chỉ lấy giá chữ to trong ô "Giá Mua Ngay" đang hiện trên trang; bỏ giá chữ nhỏ gạch ngang, bỏ khung ẩn (popup mua nhanh…), chờ giá cập nhật xong sau khi bấm màu.
+- Không đổi code Hoàng Phát 360, CellphoneS, Di Động Việt, Minh Tuấn Mobile.
