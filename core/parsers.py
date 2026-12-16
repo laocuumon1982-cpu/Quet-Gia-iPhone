@@ -208,6 +208,13 @@ class DiDongViet:
                 if "/dien-thoai/iphone-" in u and u not in res["link_dung_luong"] and len(res["link_dung_luong"]) < 8:
                     res["link_dung_luong"].append(u)
 
+        # ---- Cách 1: đọc từng NÚT màu trong khối "Màu sắc sản phẩm": tên màu + giá ghi trong chính nút đó
+        btn = self._color_buttons(html)
+        if btn:
+            res["mau"] = btn
+            return res
+
+        # ---- Cách 2 (dự phòng): chuỗi chữ sau "Màu sắc"
         t = text_tokens(html)
         starts = [i for i, x in enumerate(t) if x.lower().startswith("màu sắc")]
         best = []
@@ -236,6 +243,53 @@ class DiDongViet:
                 best = colors
         res["mau"] = best
         return res
+
+    @staticmethod
+    def _attr(tag_html, name):
+        m = re.search(r'\b' + name + r'="([^"]*)"', tag_html, re.I)
+        return re.sub(r"\s+", " ", _html.unescape(m.group(1))).strip() if m else ""
+
+    def _color_buttons(self, html):
+        """Các nút <button> trong khối "Màu sắc sản phẩm". Tên màu: chữ trong nút, hoặc thuộc tính title/aria-label
+        (web hay rút gọn tên dài: "Trắng Ánh ..."). Giá: số tiền ghi trong chính nút đó."""
+        i = html.find("Màu sắc sản phẩm")
+        if i < 0:
+            return []
+        seg = html[i:i + 30000]
+        stop = re.search(r"Flash sale|Khuyến mãi|Trả góp 0%|MUA NGAY|Thông số kỹ thuật", seg[20:], re.I)
+        if stop:
+            seg = seg[:stop.start() + 20]
+        out, seen = [], set()
+        for m in re.finditer(r"<button\b([^>]*)>([\s\S]*?)</button>", seg, re.I):
+            attrs, inner = m.group(1), m.group(2)
+            toks = text_tokens(inner)
+            price = next((money(x) for x in toks if PRICE_RE.match(x)), None)
+            names = [x for x in toks if not PRICE_RE.match(x) and not OUT_RE.search(x) and not NOT_COLOR.search(x)
+                     and not re.match(r"[\d\-+%]", x) and len(x) <= 30]
+            name = ""
+            for tm in re.finditer(r'\b(?:title|aria-label|data-title|data-name|alt)="([^"]*)"', inner, re.I):
+                v = re.sub(r"\s+", " ", _html.unescape(tm.group(1))).strip()
+                if v and not re.search(r"\d{1,3}[.,]\d{3}", v) and len(v) <= 30 and not re.match(r"(?i)iphone", v):
+                    name = v
+                    break
+            if not name and names:
+                name = names[0]
+            if name.endswith("...") or name.endswith("…"):
+                name = ""
+            if not name:
+                al = self._attr(attrs, "aria-label") or self._attr(attrs, "title")
+                name = re.sub(r"\d{1,3}(?:[.,]\d{3}){2,}\s*[đ₫]?", "", al).strip()
+            if not name or name in seen or re.match(r"(?i)iphone", name) or CAP_RE.search(name):
+                continue
+            seen.add(name)
+            st = next((x for x in toks if OUT_RE.search(x) and len(x) < 30), None)
+            c = {"ten": name, "gia": price, "trang_thai": "Còn hàng"}
+            if st:
+                c["trang_thai"] = st[0].upper() + st[1:]
+            elif price is None:
+                c["trang_thai"] = "Liên hệ"
+            out.append(c)
+        return out
 
 
 class MinhTuan:

@@ -69,7 +69,12 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
 
     # ---- gom link theo shop (giữ thứ tự shop)
     groups = OrderedDict()
+    skip = set(cfg.get("shop_khong_quet") or [])
+    if skip:
+        log("Bỏ qua (không tích chọn): " + ", ".join(sorted(skip)))
     for link in db.links(only_on=True):
+        if link["doi_thu"] in skip:
+            continue
         p = parser_for(link["url"])
         if not p:
             err(link["url"], "Chưa hỗ trợ web này")

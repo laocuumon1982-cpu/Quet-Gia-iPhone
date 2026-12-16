@@ -132,3 +132,8 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.7
 - CellphoneS: giá từng màu lấy đúng trong nút màu sắc (đọc theo ảnh của nút màu). Web đặt tên ảnh màu không kèm dung lượng ("iPhone 18 Pro-Đen") nên bản cũ phải dùng cách dự phòng; nay đọc thẳng từng nút.
+
+## Bản 2.9.8
+- Bảng giá theo nhóm: hàng **Quét shop** – tích chọn shop muốn quét (lưu trong config.json `shop_khong_quet`). Shop bỏ tích không quét, giá cũ vẫn giữ trên bảng.
+- Di Động Việt: giá từng màu lấy trong chính nút màu (tên màu đọc cả khi web rút gọn "Trắng Ánh ...").
+- Nút **⟳ Kiểm tra cập nhật** (góc trên trái): tải bản mới từ GitHub Releases, tự đóng – chép đè – mở lại; giữ data.db, config.json, thư mục Cấu hình.

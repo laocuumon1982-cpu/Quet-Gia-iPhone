@@ -26,7 +26,7 @@ function dialog(title, html, okText) {
   return new Promise(res => {
     $("#dlgT").textContent = title;
     $("#dlgB").innerHTML = html;
-    $("#dlgOk").hidden = !okText;
+    $("#dlgOk").hidden = !okText; $("#dlgNo").hidden = false;
     if (okText) $("#dlgOk").textContent = okText;
     $("#ov").hidden = false;
     const close = v => { $("#ov").hidden = true; $("#dlgOk").onclick = $("#dlgNo").onclick = null; res(v); };
@@ -91,7 +91,35 @@ $$("#unitSeg div").forEach(d => d.onclick = () => {
 });
 $("#gDoiThu").onchange = loadGroups;
 
+/* ---- tích chọn shop muốn quét (lưu vào config.json: shop_khong_quet) */
+let skipShops = [];
+async function loadScanShops() {
+  try {
+    const [shops, c] = await Promise.all([api("shops"), api("settings")]);
+    skipShops = (c.shop_khong_quet || []).filter(x => shops.some(s => s.ten === x));
+    $("#scanShops").innerHTML = shops.map(x =>
+      `<span class="chip ${skipShops.includes(x.ten) ? "" : "on"}" data-k="${esc(x.ten)}" title="${x.so_bat} link đang bật"><span class="bx"></span>${x.chot ? "🔒 " : ""}${esc(x.ten)}</span>`).join("");
+    $$("#scanShops .chip").forEach(ch => ch.onclick = () => { toggleSkip(ch.dataset.k); });
+    pickHint(shops.length);
+  } catch (e) { /* */ }
+}
+function pickHint(n) {
+  const on = n - skipShops.length;
+  $("#pickHint").textContent = skipShops.length ? `Quét ${on}/${n} shop` : "Quét tất cả shop";
+}
+async function saveSkip() {
+  await api("save_settings", { shop_khong_quet: skipShops });
+  loadScanShops();
+}
+function toggleSkip(k) {
+  skipShops = skipShops.includes(k) ? skipShops.filter(x => x !== k) : [...skipShops, k];
+  saveSkip();
+}
+$("#bPickAll").onclick = () => { skipShops = []; saveSkip(); };
+$("#bPickNone").onclick = () => { skipShops = $$("#scanShops .chip").map(c => c.dataset.k); saveSkip(); };
+
 async function loadGroups() {
+  loadScanShops();
   try {
     gData = await api("groups", $("#gDoiThu").value || "");
     const sel = $("#gDoiThu"), cur = sel.value;
@@ -516,7 +544,11 @@ async function doSync() {
   try { const r = await api("sync_sheet"); toast(r.msg, !r.ok); } catch (e) { toast(e.message, true); }
 }
 $("#bSync").onclick = doSync;
-$("#bScan").onclick = async () => { if (await api("scan")) toast("Bắt đầu quét…"); };
+$("#bScan").onclick = async () => {
+  const n = $$("#scanShops .chip").length;
+  if (n && $$("#scanShops .chip.on").length === 0) { toast("Chưa tích shop nào để quét (Bảng giá theo nhóm → Quét shop)", true); return; }
+  if (await api("scan")) toast("Bắt đầu quét…");
+};
 $("#bStop").onclick = () => api("stop");
 $("#alert").onclick = () => go("log");
 
@@ -597,3 +629,50 @@ async function poll() {
   poll();
   setInterval(poll, 1500);
 })();
+
+
+/* ---------------------------------------------------------------- cập nhật từ GitHub */
+let updInfo = null;
+async function checkUpdate(manual) {
+  if (manual) toast("Đang kiểm tra bản mới…");
+  try { updInfo = await api("update_check"); } catch (e) { updInfo = { loi: e.message }; }
+  if (updInfo.loi) { if (manual) toast("Không kiểm tra được: " + updInfo.loi, true); return; }
+  $("#updNew").hidden = !updInfo.co_ban_moi;
+  if (updInfo.co_ban_moi) $("#updNew").textContent = "⬆ Có bản " + updInfo.moi;
+  if (manual) showUpdate();
+}
+function showUpdate() {
+  const u = updInfo || {};
+  if (!u.co_ban_moi) {
+    dialog("Cập nhật", `Bạn đang dùng bản mới nhất: <b>v${esc(u.hien_tai || "")}</b>` +
+      (u.moi ? `<br><span class="hint">Bản trên GitHub: v${esc(u.moi)} (${esc(u.ngay || "")})</span>` : "") +
+      `<br><br><a href="#" id="updPage">Mở trang GitHub</a>`);
+    setTimeout(() => { const a = $("#updPage"); if (a) a.onclick = ev => { ev.preventDefault(); api("open_url", u.trang); }; }, 50);
+    return;
+  }
+  const mb = u.size ? ` · ${(u.size / 1048576).toFixed(0)} MB` : "";
+  dialog("Có bản mới v" + u.moi, `Bản đang dùng: <b>v${esc(u.hien_tai)}</b> → bản mới: <b>v${esc(u.moi)}</b> (${esc(u.ngay || "")}${mb})<br><br>
+    Tool sẽ tải bản mới, tự đóng, chép đè rồi <b>tự mở lại</b>.<br>
+    Giữ nguyên: dữ liệu giá (data.db), cài đặt (config.json), thư mục <b>Cấu hình</b> đã chốt.
+    <div class="updbar"><i id="updBar"></i></div><div class="hint" id="updSt"></div>`, "⬆ Cập nhật ngay").then(async ok => {
+    if (!ok) return;
+    try { await api("update_start"); } catch (e) { toast(e.message, true); return; }
+    pollUpdate();
+  });
+}
+async function pollUpdate() {
+  dialog("Đang cập nhật…", `<div class="updbar"><i id="updBar"></i></div><div class="hint" id="updSt">Đang tải…</div>`);
+  $("#dlgNo").hidden = true;
+  const t = setInterval(async () => {
+    let s;
+    try { s = await api("update_status"); } catch (e) {
+      clearInterval(t); $("#updSt").textContent = "Tool đang khởi động lại…"; setTimeout(() => window.close(), 1500); return;
+    }
+    $("#updBar").style.width = s.pct + "%";
+    $("#updSt").textContent = s.loi ? "Lỗi: " + s.loi : s.buoc + (s.pct && s.pct < 100 ? " " + s.pct + "%" : "");
+    if (s.loi) { clearInterval(t); $("#dlgNo").hidden = false; }
+  }, 500);
+}
+$("#bUpd").onclick = () => checkUpdate(true);
+$("#updNew").onclick = showUpdate;
+setTimeout(() => checkUpdate(false), 4000);

@@ -5,6 +5,8 @@ import os
 from .paths import CONFIG_FILE
 
 DEFAULTS = {
+    "shop_khong_quet": [],          # shop bỏ tích ở Bảng giá theo nhóm -> không quét
+
     "sheet_webapp_url": "",          # URL Web App Apps Script (đồng bộ Google Sheet)
     "sheet_tab": "GIA_DOI_THU",      # Tab nhận dữ liệu trong Google Sheet
     "auto_time": "06:30",            # Giờ quét tự động mỗi ngày

@@ -15,6 +15,8 @@
     <div class="hide-mini"><b>QUÉT GIÁ iPHONE</b><small id="ver">by Duy Anh</small></div>
     <span class="fold" id="fold" title="Thu gọn / mở rộng">«</span>
   </div>
+  <div class="updbox hide-mini"><button class="btn sm" id="bUpd" title="Kiểm tra bản mới trên GitHub">⟳ Kiểm tra cập nhật</button>
+    <span class="updnew" id="updNew" hidden></span></div>
   <div class="menu-l hide-mini">BẢNG GIÁ</div>
   <div class="nav on" data-p="groups"><span class="ic">▦</span><span class="hide-mini">Bảng giá theo nhóm</span><span class="led sm ok hide-mini"><i></i></span></div>
   <div class="nav" data-p="list"><span class="ic">☰</span><span class="hide-mini">Danh sách giá</span><span class="led sm ok hide-mini"><i></i></span></div>
@@ -71,6 +73,9 @@
       <button class="btn" id="bCsv">⤓ Xuất Excel</button>
       <button class="btn red" id="bCopyAll">📋 Copy tất cả nhóm</button>
     </div>
+    <div class="toolbar shoppick"><label>Quét shop</label><div class="chips" id="scanShops"></div>
+      <button class="btn sm" id="bPickAll">Chọn tất cả</button><button class="btn sm" id="bPickNone">Bỏ hết</button>
+      <span class="hint" id="pickHint"></span></div>
     <div class="gwrap"><div class="ggrid" id="ggrid"></div></div>
   </section>
 

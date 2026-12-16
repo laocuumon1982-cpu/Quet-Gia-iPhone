@@ -12,6 +12,7 @@ from datetime import datetime
 from . import APP_NAME, APP_VERSION
 from . import config as config_mod
 from . import locked as locked_mod
+from . import updater
 from .clipboard import set_clipboard, table_to_html, table_to_text
 from .db import DB, now
 from .groups import set_color_order, build_compare, build_groups, compare_to_cells, group_to_cells
@@ -282,6 +283,25 @@ class Api:
             l["bo_doc"] = p.name if p else ""
             out.append(l)
         return out
+
+    # ---- cập nhật từ GitHub
+    def update_check(self):
+        try:
+            self._upd = updater.check()
+            return self._upd
+        except Exception as e:            # noqa: BLE001
+            return {"loi": str(e), "hien_tai": APP_VERSION, "trang": updater.PAGE}
+
+    def update_start(self):
+        if self.e.running:
+            raise ValueError("Đang quét – chờ quét xong rồi cập nhật")
+        info = getattr(self, "_upd", None) or updater.check()
+        if not info.get("co_ban_moi"):
+            raise ValueError("Đang dùng bản mới nhất")
+        return updater.start(info, self.e.log, on_exit=lambda: os._exit(0))
+
+    def update_status(self):
+        return dict(updater.state)
 
     # ---- chốt cấu hình quét giá từng shop
     def _links_by_shop(self):
