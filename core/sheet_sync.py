@@ -6,7 +6,8 @@ def build_payload(db, cfg):
     rows = []
     for r in db.latest_table():
         chenh = (r["gia"] - r["gia_truoc"]) if (r["gia"] and r["gia_truoc"]) else None
-        rows.append([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"], r["gia_truoc"],
+        # Không có giá (liên hệ/hết hàng) -> ghi giá gần nhất, chữ đỏ + cột Trạng thái báo rõ
+        rows.append([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"] or r["gia_gan_nhat"], r["gia_truoc"],
                      chenh, r["trang_thai"], r["thoi_gian"], r["url"]])
     return {"tab": cfg.get("sheet_tab", "GIA_DOI_THU"), "rows": rows}
 

@@ -17,6 +17,7 @@ def run_scan(db, cfg, log=print, stop_flag=None):
         db.add_error(scan_id, url, msg)
         log(f"  ✗ {url} – {msg}")
 
+    done = set()   # trang sản phẩm đã quét trong lần này
     for link in db.links(only_on=True):
         if stop_flag and stop_flag():
             log("Đã dừng.")
@@ -46,12 +47,10 @@ def run_scan(db, cfg, log=print, stop_flag=None):
             if stop_flag and stop_flag():
                 break
             u = queue.pop(0)
-            if u in seen:
+            if u in seen or u in done:
                 continue
             seen.add(u)
-            # Không quét lại trang đã quét trong lần này (từ link khác)
-            if any(r["url"] == u for r in rows):
-                continue
+            done.add(u)
             time.sleep(delay)
             try:
                 html = get_html(u, timeout)
@@ -60,7 +59,7 @@ def run_scan(db, cfg, log=print, stop_flag=None):
                 continue
             sp = p.parse_product(html)
             for lk in sp["link_dung_luong"]:
-                if lk not in seen:
+                if lk not in seen and lk not in done:
                     queue.append(lk)
             if not sp["mau"]:
                 err(u, f"Không đọc được mục Màu sắc (trang dài {len(html)} ký tự)")

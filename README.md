@@ -10,7 +10,7 @@ Tool portable cho Windows để quét giá iPhone của đối thủ theo **dung
 - **Quét tự động mỗi ngày** bằng Lịch Windows (Task Scheduler). Lịch vẫn chạy khi tool đang tắt.
 - **Xuất CSV** để mở bằng Excel.
 
-Web đang hỗ trợ: **CellphoneS**. Di Động Việt và Hoàng Phát sẽ được thêm sau.
+Web đang hỗ trợ: **CellphoneS** (có sẵn 24 link: iPhone Duo, 18 Pro Max, 18 Pro, 17 Pro Max, 17 Pro, 17). Màu "Giá liên hệ" / hết hàng được ghi trạng thái, cột Giá giữ giá gần nhất và tô đỏ.
 
 ## Dữ liệu (nằm cạnh file exe)
 | File | Nội dung |

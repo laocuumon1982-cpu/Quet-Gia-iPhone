@@ -48,8 +48,28 @@ CREATE TABLE IF NOT EXISTS errors (
 DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-duo.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
-    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-18.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-duo-1tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-duo-2tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-18.html?mobile_iphone_filter=pro-max"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max-512gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max-1tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max-2tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-18.html?mobile_iphone_filter=pro"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-512gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-1tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-2tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-512gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-1tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-2tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-512gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-1tb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-256gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-512gb.html"),
 ]
 
 
@@ -150,7 +170,10 @@ class DB:
             FROM prices p
         )
         SELECT a.doi_thu, a.model, a.dung_luong, a.mau, a.gia, a.trang_thai, a.url, a.thoi_gian,
-               b.gia AS gia_truoc
+               b.gia AS gia_truoc,
+               (SELECT p2.gia FROM prices p2 WHERE p2.doi_thu=a.doi_thu AND p2.model=a.model
+                  AND p2.dung_luong=a.dung_luong AND p2.mau=a.mau AND p2.gia IS NOT NULL
+                ORDER BY p2.id DESC LIMIT 1) AS gia_gan_nhat
         FROM ranked a
         LEFT JOIN ranked b ON b.doi_thu=a.doi_thu AND b.model=a.model AND b.dung_luong=a.dung_luong
              AND b.mau=a.mau AND b.rn=2

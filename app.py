@@ -130,7 +130,7 @@ class App(tk.Tk):
         ent = ttk.Entry(bar, textvariable=self.var_find, width=30)
         ent.pack(side="left", padx=4)
         self.var_find.trace_add("write", lambda *a: self.refresh_prices())
-        ttk.Label(bar, text="  Đỏ = hết hàng/đặt trước   Nền hồng = tăng giá   Nền xanh = giảm giá",
+        ttk.Label(bar, text="  Đỏ = hết hàng/giá liên hệ, (giá) = giá gần nhất   Hồng = tăng   Xanh = giảm",
                   foreground="#666").pack(side="left", padx=10)
         cols = ("Đối thủ", "Model", "Dung lượng", "Màu", "Giá", "Giá trước", "Chênh", "Trạng thái", "Cập nhật")
         self.tv_prices = self._tree(f, cols, (110, 200, 90, 140, 110, 110, 100, 120, 150))
@@ -253,7 +253,8 @@ class App(tk.Tk):
             if chenh:
                 tags.append("tang" if chenh > 0 else "giam")
             self.tv_prices.insert("", "end", values=(
-                r["doi_thu"], r["model"], r["dung_luong"], r["mau"], fmt_money(r["gia"]),
+                r["doi_thu"], r["model"], r["dung_luong"], r["mau"],
+                fmt_money(r["gia"]) if r["gia"] else (f"({fmt_money(r['gia_gan_nhat'])})" if r["gia_gan_nhat"] else ""),
                 fmt_money(r["gia_truoc"]), ("+" if chenh and chenh > 0 else "") + fmt_money(chenh) if chenh else "",
                 r["trang_thai"], r["thoi_gian"]), tags=tags)
 
@@ -399,7 +400,7 @@ class App(tk.Tk):
             w = csv.writer(f)
             w.writerow(["Đối thủ", "Model", "Dung lượng", "Màu", "Giá", "Giá trước", "Trạng thái", "Cập nhật", "Link"])
             for r in self.db.latest_table():
-                w.writerow([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"] or "",
+                w.writerow([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"] or r["gia_gan_nhat"] or "",
                             r["gia_truoc"] or "", r["trang_thai"], r["thoi_gian"], r["url"]])
         messagebox.showinfo(APP_NAME, "Đã xuất file:\n" + path)
 

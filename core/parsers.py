@@ -10,7 +10,7 @@ import re
 from urllib.parse import urljoin, urlparse
 
 PRICE_RE = re.compile(r"^\d{1,3}(?:\.\d{3}){2,}\s*[đ₫]$")
-OUT_RE = re.compile(r"(hết hàng|tạm hết|ngừng kinh doanh|đặt trước|liên hệ|sắp về|sắp có hàng)", re.I)
+OUT_RE = re.compile(r"(giá liên hệ|liên hệ|hết hàng|tạm hết|ngừng kinh doanh|đặt trước|sắp về|sắp có hàng|ngừng bán)", re.I)
 CAP_RE = re.compile(r"(\d+)\s?(GB|TB)\b", re.I)
 
 
@@ -66,6 +66,7 @@ class CellphoneS:
         res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
         h1 = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html, re.I)
         title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", h1.group(1)))).strip() if h1 else ""
+        title = title.split("|")[0].strip()          # "iPhone 17 Pro 256GB | Chính hãng"
         res["model"], res["dung_luong"] = split_cap(title)
 
         # Link các dung lượng: đoạn HTML giữa "Phiên bản" và "Màu sắc"
@@ -77,7 +78,19 @@ class CellphoneS:
                 if u not in res["link_dung_luong"]:
                     res["link_dung_luong"].append(u)
 
-        # Giá từng màu: các cặp (tên màu, giá) ngay sau chữ "Màu sắc"
+        # Danh sách màu theo ảnh: alt="<tên máy>-<Màu>" trong mục Màu sắc
+        alt_colors = []
+        i_end = html.find("Khuyến mãi", i_ms if i_ms >= 0 else 0)
+        if i_ms >= 0:
+            seg = html[i_ms:i_end if i_end > i_ms else i_ms + 20000]
+            for m in re.finditer(r'alt="([^"]+)"', seg):
+                a = _html.unescape(m.group(1))
+                if "-" in a:
+                    c = a.rsplit("-", 1)[1].strip()
+                    if c and len(c) <= 30 and not c.isdigit() and c not in alt_colors:
+                        alt_colors.append(c)
+
+        # Giá từng màu: các cặp (tên màu, giá/trạng thái) ngay sau chữ "Màu sắc"
         t = text_tokens(html)
         try:
             start = t.index("Màu sắc")
@@ -94,15 +107,23 @@ class CellphoneS:
                 continue
             if OUT_RE.search(s) and len(s) < 30:
                 if cur is not None:
-                    cur["trang_thai"] = s
+                    cur["trang_thai"] = s[0].upper() + s[1:]
                 continue
             if len(s) <= 30 and not s[0].isdigit():
                 cur = {"ten": s, "gia": None, "trang_thai": "Còn hàng"}
                 colors.append(cur)
+        names = {c["ten"] for c in colors}
         for c in colors:
             if c["gia"] is None and c["trang_thai"] == "Còn hàng":
-                continue  # chữ thừa, không phải màu
+                if c["ten"] in alt_colors:
+                    c["trang_thai"] = "Không hiện giá"   # màu có trên web nhưng không có giá
+                else:
+                    continue  # chữ thừa, không phải màu
             res["mau"].append(c)
+        # Màu có ảnh nhưng không thấy chữ -> vẫn ghi để biết
+        for c in alt_colors:
+            if c not in names:
+                res["mau"].append({"ten": c, "gia": None, "trang_thai": "Không hiện giá"})
         return res
 
 
