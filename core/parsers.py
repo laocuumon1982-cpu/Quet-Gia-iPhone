@@ -405,8 +405,8 @@ class Haravan:
     NEW_WORDS = ("new", "mới", "chưa active", "chua active", "nguyên seal", "fullbox")
 
     def parse_json(self, data, url, linked_ids=None):
-        """Lấy ĐỦ các màu của sản phẩm. Mỗi màu chọn 1 biến thể: biến thể có trong link bạn dán > bản New / Chưa active
-        > bản đầu tiên. (Màu là option có giá trị khác nhau giữa các biến thể, thường là option1 'Màu sắc'.)"""
+        """Lấy ĐỦ các màu của sản phẩm. Sản phẩm có bản "New" (Duo, 18 series) thì CHỈ lấy bản New.
+        Mỗi màu chọn 1 biến thể: biến thể có trong link bạn dán > bản New / Chưa active > bản đầu tiên. (Màu là option có giá trị khác nhau giữa các biến thể, thường là option1 'Màu sắc'.)"""
         import json
         if isinstance(data, str):
             data = json.loads(data)
@@ -427,11 +427,22 @@ class Haravan:
             if color:
                 by_color.setdefault(color, []).append(v)
 
-        def score(v):
-            txt = " ".join(str(v.get(f"option{k}") or "") for k in (1, 2, 3)).lower()
-            return (int(v.get("id", 0)) in linked, any(w in txt for w in self.NEW_WORDS), bool(v.get("available")))
+        def opts(v):
+            return " ".join(str(v.get(f"option{k}") or "") for k in (1, 2, 3)).lower()
 
+        def is_new(v):                     # bản New (Duo, 18 series) – không lấy "Active Online"
+            return re.search(r"\bnew\b", opts(v)) is not None
+
+        def score(v):
+            return (int(v.get("id", 0)) in linked, any(w in opts(v) for w in self.NEW_WORDS), bool(v.get("available")))
+
+        has_new = any(is_new(v) for v in vs)
         for color, lst in by_color.items():
+            if has_new:
+                lst = [v for v in lst if is_new(v)]
+                if not lst:
+                    res["mau"].append({"ten": color, "gia": None, "trang_thai": "Chưa có bản New"})
+                    continue
             v = max(lst, key=score)
             try:
                 price = int(round(float(v.get("price") or 0) / 100)) or None

@@ -114,3 +114,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Hoàng Phát 360: mỗi sản phẩm (mỗi dung lượng) lấy **đủ tất cả màu** kèm giá riêng từng màu, dù chỉ dán 1 link (vd 17 Pro Max, 17 Pro, 17).
   - Mỗi màu chọn 1 bản theo thứ tự: bản có mã trong link bạn dán, rồi bản "New"/"Chưa active", rồi bản đầu tiên.
   - Mỗi sản phẩm chỉ tải dữ liệu 1 lần.
+
+## Bản 2.9.3
+- Hoàng Phát 360: sản phẩm có bản **New** (Duo, 18 Pro Max, 18 Pro) thì **chỉ lấy bản New**, bỏ hẳn "Active Online", kể cả khi link dán là mã của bản Active Online. Màu nào chưa có bản New thì ghi "Chưa có bản New" (chữ đỏ, không có giá).
