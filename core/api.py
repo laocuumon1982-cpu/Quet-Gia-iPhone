@@ -13,7 +13,7 @@ from . import APP_NAME, APP_VERSION
 from . import config as config_mod
 from .clipboard import set_clipboard, table_to_html, table_to_text
 from .db import DB, now
-from .groups import build_compare, build_groups, compare_to_cells, group_to_cells
+from .groups import set_color_order, build_compare, build_groups, compare_to_cells, group_to_cells
 from .parsers import PARSERS, competitor_name, parser_for
 from .paths import app_dir, data_path
 from .scanner import run_scan
@@ -36,6 +36,7 @@ def resource(*parts):
 class Engine:
     def __init__(self):
         self.cfg = config_mod.load()
+        set_color_order(self.cfg.get("thu_tu_mau"))
         self.db = DB()
         self.lock = threading.Lock()
         self.running = False
@@ -309,6 +310,7 @@ class Api:
             if k in config_mod.DEFAULTS:
                 self.e.cfg[k] = v
         config_mod.save(self.e.cfg)
+        set_color_order(self.e.cfg.get("thu_tu_mau"))
         self.e.schedule_next()
         return self.e.cfg
 
@@ -354,8 +356,18 @@ class Api:
 
     # ---------------- khác
     def open_url(self, u):
-        webbrowser.open(u)
-        return True
+        """Mở trang web bằng trình duyệt mặc định của máy."""
+        u = str(u or "")
+        if not u.startswith("http"):
+            return False
+        try:
+            if IS_WIN:
+                os.startfile(u)           # noqa: S606
+            else:
+                webbrowser.open(u)
+            return True
+        except Exception:                 # noqa: BLE001
+            return bool(webbrowser.open(u))
 
     def open_path(self, p=None):
         p = p or app_dir()

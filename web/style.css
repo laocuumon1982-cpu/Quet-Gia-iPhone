@@ -419,3 +419,7 @@ body.dark .gcard .gh .btn{color:#e5e7eb}
 .gtab td.isbest{box-shadow:inset 0 0 0 2px #16a34a;background:color-mix(in srgb,#16a34a 14%,transparent)}
 .gtab td.bestc{font-size:12.5px;white-space:nowrap;text-align:left}
 .gtab td.bestc small{color:var(--muted);font-weight:650;margin-left:4px}
+
+.gtab a.go{color:var(--red);text-decoration:none;font-weight:800;margin-left:4px;font-size:12px}
+.gtab a.go:hover{text-decoration:underline}
+a.ulink{color:inherit;text-decoration:none} a.ulink:hover{color:var(--red);text-decoration:underline}

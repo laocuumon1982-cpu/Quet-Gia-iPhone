@@ -69,6 +69,14 @@ function go(p) {
 $$(".nav").forEach(n => n.onclick = () => go(n.dataset.p));
 $("#fold").onclick = () => $("#side").classList.toggle("mini");
 
+async function openWeb(u) {
+  if (!u) return;
+  let ok = false;
+  try { ok = await api("open_url", u); } catch (e) { /* */ }
+  if (!ok) window.open(u, "_blank");
+  toast("Đang mở: " + u.replace(/^https?:\/\//, ""));
+}
+
 /* ---------------------------------------------------------------- bảng nhóm */
 let unit = "nghin", gData = { groups: [], competitors: [], compare: [] }, view = "cmp";
 $$("#viewSeg div").forEach(d => d.onclick = () => { view = d.dataset.v; renderGroups(); });
@@ -121,19 +129,22 @@ function renderGroups() {
   const many = new Set(gData.groups.map(g => g.doi_thu)).size > 1;
   box.innerHTML = gData.groups.map((g, gi) => {
     const head = `<tr><th>Dung lượng</th>${g.colors.map(c => `<th>${esc(c.toUpperCase())}</th>`).join("")}</tr>`;
-    const rows = g.caps.map(cap => `<tr><td>${esc(cap.cap)}</td>` + g.colors.map(c => {
+    const rows = g.caps.map(cap => {
+      const u = (Object.values(cap.cells)[0] || {}).url || "";
+      return `<tr><td>${esc(cap.cap)}${u ? ` <a href="#" class="go" data-o="${esc(u)}" title="Mở trang web">↗</a>` : ""}</td>` + g.colors.map(c => {
       const r = cap.cells[c], i = cellInfo(r);
       if (!i) return `<td class="na">–</td>`;
       const txt = money(i.v, unit);
-      return `<td class="${i.cls}" title="${esc(i.tip)}" data-copy="${esc(txt)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
-    }).join("") + `</tr>`).join("");
+      return `<td class="${i.cls}" title="${esc(i.tip + "\nBấm: copy · Bấm đúp: mở web")}" data-copy="${esc(txt)}" data-url="${esc(r.url)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
+    }).join("") + `</tr>`;
+    }).join("");
     const n = g.caps.reduce((a, c) => a + Object.keys(c.cells).length, 0);
     return `<div class="gcard"><div class="gh"><b>${esc(g.model.toUpperCase())}</b>
       <small>${esc(g.doi_thu)}</small><span class="cnt2">${n} giá</span>
       <button class="btn sm" data-g="${gi}">📋 Copy</button></div>
       <table class="gtab">${head}${rows}</table></div>`;
   }).join("");
-  $$("#ggrid td.p").forEach(td => td.onclick = () => copyText(td.dataset.copy, td));
+  bindCells();
   $$("#ggrid .gh .btn").forEach(b => b.onclick = () => {
     const g = gData.groups[+b.dataset.g];
     copyGroups([g.doi_thu + "|" + g.model]);
@@ -154,8 +165,8 @@ function renderCompare() {
         const r = (sh.cells[cap] || {})[c], i = cellInfo(r), sep = k === 0 ? " sep" : "";
         if (!i) return `<td class="na${sep}">–</td>`;
         const txt = money(i.v, unit);
-        const isb = best && r.gia === best[0] && i.ok ? " isbest" : "";
-        return `<td class="${i.cls}${sep}${isb}" title="${esc(sh.doi_thu + " · " + i.tip)}" data-copy="${esc(txt)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
+        const isb = m.shops.length > 1 && best && r.gia === best[0] && i.ok ? " isbest" : "";
+        return `<td class="${i.cls}${sep}${isb}" title="${esc(sh.doi_thu + " · " + i.tip + "\nBấm: copy · Bấm đúp: mở web")}" data-copy="${esc(txt)}" data-url="${esc(r.url)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
       }).join("")).join("") +
         `<td class="bestc">${best ? `${money(best[0], unit)}<small>${esc(best[1])}</small>` : "–"}</td></tr>`;
     }).join("");
@@ -164,8 +175,17 @@ function renderCompare() {
       <button class="btn sm" data-m="${mi}">📋 Copy</button></div>
       <table class="gtab">${h1}${h2}${body}</table></div>`;
   }).join("");
-  $$("#ggrid td.p").forEach(td => td.onclick = () => copyText(td.dataset.copy, td));
+  bindCells();
   $$("#ggrid .gh .btn").forEach(b => b.onclick = () => copyGroups([gData.compare[+b.dataset.m].model], true));
+}
+
+function bindCells() {
+  $$("#ggrid td.p").forEach(td => {
+    let tm = null;
+    td.onclick = () => { clearTimeout(tm); tm = setTimeout(() => copyText(td.dataset.copy, td), 230); };
+    td.ondblclick = () => { clearTimeout(tm); openWeb(td.dataset.url); };
+  });
+  $$("#ggrid a.go").forEach(a => a.onclick = e => { e.preventDefault(); openWeb(a.dataset.o); });
 }
 
 async function copyText(t, td) {
@@ -256,12 +276,12 @@ async function loadLinks() {
   const rows = await api("links", curShop);
   $("#kBody").innerHTML = rows.map(l => `<tr>
     <td><span class="sw ${l.bat ? "on" : ""}" data-t="${l.id}"></span></td>
-    <td style="font-family:Consolas,monospace;font-size:12.5px">${esc(l.url)}</td>
+    <td style="font-family:Consolas,monospace;font-size:12.5px"><a href="#" class="ulink" data-o="${esc(l.url)}">${esc(l.url)}</a></td>
     <td>${l.bo_doc === "Đọc chung" ? '<b style="color:#ea580c">Đọc chung</b>' : `<b style="color:#16a34a">✓ ${esc(l.bo_doc)}</b>`}</td>
-    <td><button class="btn sm" data-o="${esc(l.url)}">Mở</button> <button class="btn sm" data-d="${l.id}">Xoá</button></td></tr>`).join("")
+    <td style="white-space:nowrap"><button class="btn sm green" data-o="${esc(l.url)}">🌐 Mở web</button> <button class="btn sm" data-d="${l.id}">Xoá</button></td></tr>`).join("")
     || `<tr><td colspan="4" class="empty">Shop này chưa có link – dán link vào ô bên trên</td></tr>`;
   $$("#kBody [data-t]").forEach(b => b.onclick = async () => { await api("toggle_link", b.dataset.t); loadLinks(); });
-  $$("#kBody [data-o]").forEach(b => b.onclick = () => api("open_url", b.dataset.o));
+  $$("#kBody [data-o]").forEach(b => b.onclick = e => { e.preventDefault(); openWeb(b.dataset.o); });
   $$("#kBody [data-d]").forEach(b => b.onclick = async () => {
     if (await dialog("Xoá link", "Xoá link này? Giá đã lưu vẫn giữ trong lịch sử.", "Xoá")) {
       await api("delete_link", b.dataset.d); loadLinks();
@@ -322,6 +342,7 @@ async function loadSettings() {
   $("#sAutoMin").value = cfg.auto_phut || 30;
   $("#sDelay").value = cfg.delay_seconds;
   $("#sOrder").value = (cfg.thu_tu_model || []).join(", ");
+  $("#sColors").value = (cfg.thu_tu_mau || []).join(", ");
   sw("#sDark", cfg.dark);
   dirty(false);
   taskStatus();
@@ -338,6 +359,7 @@ $("#bSave").onclick = async () => {
     auto_bat: sw("#sAuto"), auto_phut: Math.max(1, parseInt($("#sAutoMin").value) || 30),
     delay_seconds: Math.max(0, parseFloat(String($("#sDelay").value).replace(",", ".")) || 0),
     thu_tu_model: $("#sOrder").value.split(",").map(s => s.trim()).filter(Boolean),
+    thu_tu_mau: $("#sColors").value.split(",").map(s => s.trim()).filter(Boolean),
   };
   cfg = await api("save_settings", data);
   dirty(false);

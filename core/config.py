@@ -17,6 +17,7 @@ DEFAULTS = {
     "tu_tim_dung_luong": True,       # từ 1 link tự tìm thêm các dung lượng khác của máy đó
     "auto_bat": False,               # Tự quét lặp lại khi tool đang mở
     "auto_phut": 30,                 # … mỗi bao nhiêu phút
+    "thu_tu_mau": ["Đỏ", "Cam", "Xanh", "Bạc", "Đen"],
     "dark": False,
 }
 

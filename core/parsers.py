@@ -10,6 +10,7 @@ import re
 from urllib.parse import urljoin, urlparse
 
 PRICE_RE = re.compile(r"^\d{1,3}(?:\.\d{3}){2,}\s*[đ₫]$")
+NOT_COLOR = re.compile(r"flash|sale|giá sốc|online|độc quyền|trả góp|giảm|ưu đãi|%|hot|mới về|chính hãng|bảo hành", re.I)
 OUT_RE = re.compile(r"(giá liên hệ|liên hệ|hết hàng|tạm hết|ngừng kinh doanh|đặt trước|sắp về|sắp có hàng|ngừng bán)", re.I)
 CAP_RE = re.compile(r"(\d+)\s?(GB|TB)\b", re.I)
 
@@ -93,7 +94,8 @@ class CellphoneS:
                 continue
             pre, col = a.rsplit("-", 1)
             col = col.strip()
-            if pre.endswith(" ") or pre.strip().lower() != base or not col or len(col) > 30 or col.isdigit():
+            if pre.endswith(" ") or pre.strip().lower() != base or not col or len(col) > 30 or col.isdigit() \
+                    or NOT_COLOR.search(col):
                 continue
             if col in seen_c:
                 continue
@@ -152,6 +154,8 @@ class CellphoneS:
                 if OUT_RE.search(s2) and len(s2) < 30:
                     if cur is not None:
                         cur["trang_thai"] = s2[0].upper() + s2[1:]
+                    continue
+                if NOT_COLOR.search(s2):
                     continue
                 if len(s2) <= 30 and not s2[0].isdigit():
                     cur = {"ten": s2, "gia": None, "trang_thai": "Còn hàng"}
@@ -218,11 +222,14 @@ class DiDongViet:
                     if cur is not None:
                         cur["trang_thai"] = x[0].upper() + x[1:]
                     continue
+                if NOT_COLOR.search(x):
+                    continue                    # nhãn "Flash Sale", "Giảm…" – không phải màu
                 if len(x) <= 30 and not re.match(r"[\d\-+%]", x):
                     cur = {"ten": x, "gia": None, "trang_thai": "Còn hàng"}
                     colors.append(cur)
             colors = [c for c in colors if (c["gia"] is not None or c["trang_thai"] != "Còn hàng")
-                      and not re.match(r"(?i)iphone", c["ten"]) and not CAP_RE.search(c["ten"])]
+                      and not re.match(r"(?i)iphone", c["ten"]) and not CAP_RE.search(c["ten"])
+                      and not NOT_COLOR.search(c["ten"])]
             if len(colors) > len(best):
                 best = colors
         res["mau"] = best

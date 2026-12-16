@@ -1,5 +1,46 @@
 """Gom bảng giá thành nhóm theo model (giống bảng SO GIÁ): mỗi nhóm có hàng màu, các hàng dung lượng."""
+import unicodedata
+
 from .db import cap_value
+
+# Thứ tự màu dùng chung cho mọi shop (sửa trong Cài đặt -> "Thứ tự màu"). Mỗi màu kèm các tên gọi khác của shop.
+COLOR_ORDER = ["Đỏ", "Cam", "Xanh", "Bạc", "Đen"]
+ALIASES = {
+    "đỏ": ["đỏ", "burgundy", "red"],
+    "cam": ["cam", "orange"],
+    "xanh": ["xanh", "băng thanh", "blue", "teal"],
+    "bạc": ["bạc", "silver"],
+    "đen": ["đen", "black"],
+    "trắng": ["trắng", "white"],
+    "tím": ["tím", "purple", "lavender"],
+    "vàng": ["vàng", "gold"],
+    "hồng": ["hồng", "pink"],
+}
+
+
+def _low(s):
+    return unicodedata.normalize("NFC", str(s)).lower().strip()
+
+
+def set_color_order(order):
+    global COLOR_ORDER
+    if isinstance(order, str):
+        order = order.split(",")
+    order = [o.strip() for o in (order or []) if str(o).strip()]
+    if order:
+        COLOR_ORDER = order
+
+
+def color_rank(name):
+    """Vị trí màu theo COLOR_ORDER; màu không có trong danh sách xếp sau (giữ thứ tự trên web)."""
+    n = _low(name)
+    first = n.split()[0] if n.split() else n
+    for pass_ in (0, 1):                      # lượt 1: từ đầu tên màu; lượt 2: có chứa
+        for i, c in enumerate(COLOR_ORDER):
+            for a in ALIASES.get(_low(c), [_low(c)]):
+                if (pass_ == 0 and (n.startswith(a) or first == a)) or (pass_ == 1 and a in n):
+                    return i
+    return len(COLOR_ORDER)
 
 
 def build_groups(rows, doi_thu=None):
@@ -19,7 +60,7 @@ def build_groups(rows, doi_thu=None):
             g["_pos"][r["mau"]] = (r.get("vi_tri") or 0, len(g["_pos"]))
         g["caps"].setdefault(r["dung_luong"], {})[r["mau"]] = r
     for g in groups:
-        g["colors"] = sorted(g["_pos"], key=lambda c: g["_pos"][c])
+        g["colors"] = sorted(g["_pos"], key=lambda c: (color_rank(c), g["_pos"][c]))
         g["caps"] = [{"cap": c, "cells": g["caps"][c]} for c in sorted(g["caps"], key=cap_value)]
         del g["_pos"]
     return groups
@@ -110,7 +151,7 @@ def compare_to_cells(m, unit="nghin"):
             for c in (s["colors"] or [""]):
                 r = cells.get(c)
                 v, ok = cell_price(r)
-                is_best = bool(best and r and ok and r["gia"] == best[0])
+                is_best = bool(len(shops) > 1 and best and r and ok and r["gia"] == best[0])
                 row.append({"text": fmt_price(v, unit) if r else "", "red": not ok, "bold": True,
                             "bg": "#dcf3e3" if is_best else None})
         row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True, "fg": "#15803d"})

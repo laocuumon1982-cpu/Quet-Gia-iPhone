@@ -48,3 +48,9 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.2
 - Thêm **bộ đọc riêng cho Di Động Việt**: đọc giá từng màu trong khối "Màu sắc sản phẩm", và ghi trạng thái "Liên hệ" hoặc hết hàng.
 - Link mặc định được cập nhật: CellphoneS 19 link, Di Động Việt 19 link (theo file của Duy Anh).
+
+## Bản 2.3
+- Nút **🌐 Mở web** mở link bằng trình duyệt mặc định. Bấm vào chữ link cũng mở được.
+- Trong bảng giá: **bấm đúp** một ô giá để mở trang web của máy đó. Dấu ↗ cạnh dung lượng cũng mở trang web.
+- Di Động Việt: bỏ nhãn "Flash Sale" bị đọc nhầm thành màu, và tự xoá dữ liệu sai cũ.
+- **Thứ tự màu đồng bộ cho mọi shop**: Đỏ, Cam, Xanh, Bạc, Đen (sửa được trong Cài đặt). "Xanh Đậm" và "Băng Thanh" tính là Xanh.

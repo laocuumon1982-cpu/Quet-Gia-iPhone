@@ -118,6 +118,8 @@ class DB:
             # Dọn dữ liệu sai của bản cũ (đọc nhầm bảng mô tả: "màu" là tên máy/dung lượng)
             self.con.execute("DELETE FROM prices WHERE mau LIKE 'iphone%' OR mau GLOB '*[0-9]GB*' "
                              "OR mau GLOB '*[0-9]TB*' OR mau GLOB '*[0-9] GB*' OR mau GLOB '*[0-9] TB*'")
+        # nhãn khuyến mãi bị đọc nhầm thành màu ở bản cũ
+        self.con.execute("DELETE FROM prices WHERE lower(mau) LIKE '%flash%' OR lower(mau) LIKE '%sale%'")
         self.con.commit()
 
     def _backup(self):
