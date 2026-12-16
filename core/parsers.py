@@ -311,6 +311,58 @@ class MinhTuan:
         return res
 
 
+class PagePrice:
+    """Shop chỉ ghi 1 giá cho mỗi trang (mỗi dung lượng), các màu cùng giá: 24hStore, FPT Shop, Hoàng Hà Mobile.
+    Ghi 1 dòng màu "Giá chung". Không thấy giá -> "Liên hệ"."""
+    COLOR = "Giá chung"
+
+    def __init__(self, name, domain, prefer=(), keep_query=False):
+        self.name, self.domain, self.prefer, self.keep_query = name, domain, prefer, keep_query
+
+    def is_category(self, url):
+        return False
+
+    def norm(self, u):
+        u = u.strip().split("#")[0]
+        return u if self.keep_query else u.split("?")[0]
+
+    def product_links(self, html):
+        return []
+
+    def parse_product(self, html):
+        res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+        if not html:
+            return res
+        h1 = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html, re.I)
+        title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", h1.group(1)))).strip() if h1 else ""
+        res["model"], res["dung_luong"] = split_cap(title)
+        t = text_tokens(html)
+        start = next((i for i, x in enumerate(t) if title and x == title), 0)
+        price = None
+        # 1) giá có nhãn riêng của shop (vd 24hStore: "Giá DEAL Sốc")
+        for lab in self.prefer:
+            for i in range(start, len(t)):
+                if t[i].lower() == lab.lower():
+                    price = next((money(x) for x in t[i + 1:i + 4] if PRICE_RE.match(x)), None)
+                    if price:
+                        break
+            if price:
+                break
+        # 2) nút dung lượng đang xem kèm giá (vd Hoàng Hà: "1TB  58.490.000đ")
+        cap = res["dung_luong"].replace(" ", "").upper()
+        if not price and cap:
+            for i in range(start, min(len(t), start + 400)):
+                if t[i].replace(" ", "").upper() == cap:
+                    price = next((money(x) for x in t[i + 1:i + 4] if PRICE_RE.match(x)), None)
+                    if price:
+                        break
+        # 3) giá đầu tiên sau tên máy
+        if not price:
+            price = next((money(x) for x in t[start:start + 200] if PRICE_RE.match(x)), None)
+        res["mau"].append({"ten": self.COLOR, "gia": price, "trang_thai": "Còn hàng" if price else "Liên hệ"})
+        return res
+
+
 class Generic:
     """Đọc chung cho shop chưa có bộ đọc riêng: lấy giá từ dữ liệu sản phẩm chuẩn (JSON-LD / thẻ meta)
     mà hầu hết web bán hàng đều có. Thường chỉ ra 1 giá/trang (màu "Chung") nếu web không ghi giá từng màu."""
@@ -403,7 +455,10 @@ class Generic:
         return res
 
 
-PARSERS = [CellphoneS(), DiDongViet(), MinhTuan()]
+PARSERS = [CellphoneS(), DiDongViet(), MinhTuan(),
+           PagePrice("24hStore", "24hstore.vn", prefer=("Giá DEAL Sốc", "Giá Mua Ngay")),
+           PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True),
+           PagePrice("Hoàng Hà Mobile", "hoanghamobile.com")]
 GENERIC = Generic()
 
 

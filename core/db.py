@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 6
+LINKS_VERSION = 7
 DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
@@ -109,6 +109,69 @@ DEFAULT_LINKS = [
     ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-1tb/"),
     ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-25091002335142/"),
     ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-512gb-25091002375661/"),
+    ("24hStore", "https://24hstore.vn/iphone-duo/iphone-duo-256gb-p12570"),
+    ("24hStore", "https://24hstore.vn/iphone-duo/iphone-duo-512gb-p12571"),
+    ("24hStore", "https://24hstore.vn/iphone-duo/iphone-duo-1tb-p12572"),
+    ("24hStore", "https://24hstore.vn/iphone-duo/iphone-duo-2tb-p12573"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-256gb-p12566"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-512gb-p12567"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-1tb-p12568"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-2tb-p12569"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro/iphone-18-pro-256gb-p12562"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro/iphone-18-pro-512gb-p12563"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro/iphone-18-pro-1tb-p12564"),
+    ("24hStore", "https://24hstore.vn/iphone-18-pro/iphone-18-pro-2tb-p12565"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-256gb-p11584"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-512gb-p11585"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-1tb-p11586"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-2tb-p11587"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro/iphone-17-pro-256gb-p11588"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro/iphone-17-pro-512gb-p11589"),
+    ("24hStore", "https://24hstore.vn/iphone-17-pro/iphone-17-pro-1tb-p11590"),
+    ("24hStore", "https://24hstore.vn/iphone-17/iphone-17-256gb-p11591"),
+    ("24hStore", "https://24hstore.vn/iphone-17/iphone-17-512gb-p11592"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930751"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930753"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930755"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930757"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930830"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930834"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930838"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930842"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00930910"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00930914"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00930918"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00932222"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-256gb?sku=00921799"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-512gb?sku=00921803"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-1tb?sku=00921807"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-2tb?sku=00921956"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-256gb?sku=00921741"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-512gb?sku=00921745"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-pro-1tb?sku=00921749"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-256gb?sku=00921653"),
+    ("FPT Shop", "https://fptshop.com.vn/dien-thoai/iphone-17-512gb?sku=00921658"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-duo"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-duo-512gb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-duo-1tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-duo-2tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max-512gb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max-1tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max-2tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-512gb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-1tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-18-pro-2tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max-512gb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max-1tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max-2tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-512gb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-1tb"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17"),
+    ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-512gb"),
 ]
 
 
@@ -134,9 +197,10 @@ class DB:
         if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0 or not ver or int(ver[0]) < LINKS_VERSION:
             # Cập nhật danh sách link CellphoneS mặc định (giữ link đối thủ khác bạn đã thêm)
             # xoá toàn bộ link cũ của các shop có sẵn, nạp lại danh sách mới
-            self.con.execute("DELETE FROM links WHERE url LIKE '%cellphones.com.vn%' OR url LIKE '%didongviet.vn%' "
-                             "OR url LIKE '%minhtuanmobile.com%'")
-            for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile"):
+            for dom in ("cellphones.com.vn", "didongviet.vn", "minhtuanmobile.com", "24hstore.vn",
+                        "fptshop.com.vn", "hoanghamobile.com"):
+                self.con.execute("DELETE FROM links WHERE url LIKE ?", (f"%{dom}%",))
+            for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile", "24hStore", "FPT Shop", "Hoàng Hà Mobile"):
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
             self.con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES('links_version',?)", (str(LINKS_VERSION),))

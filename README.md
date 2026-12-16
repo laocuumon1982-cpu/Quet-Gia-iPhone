@@ -75,3 +75,10 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Minh Tuấn Mobile: không tự đoán "hết hàng" nữa. Bản trước dựa vào nút "Đăng ký nhận thông tin khi có hàng", nhưng nút này có sẵn (ẩn) trong mọi trang nên bị báo sai. Giờ chỉ tô đỏ khi chính ô màu ghi hết hàng hoặc liên hệ.
 - 17 Pro Max / 17 Pro: "Xanh Đen" (cách Minh Tuấn gọi) được gộp vào cột Xanh Đậm. Các tên khác của cùng một màu khai trong Cài đặt đều gộp về một cột.
 - Cửa sổ tool mở toàn màn hình (phóng to tối đa).
+
+## Bản 2.6
+- Thêm 3 shop, mỗi shop 21 link: **24hStore**, **FPT Shop**, **Hoàng Hà Mobile**.
+- 3 shop này chỉ ghi **1 giá cho mỗi dung lượng** (mọi màu cùng giá), nên mỗi shop chỉ có 1 cột **"Giá chung"** trong bảng so sánh.
+  - 24hStore: lấy "Giá DEAL Sốc", tức giá lớn hiển thị trên trang; không có thì lấy "Giá Mua Ngay".
+  - Hoàng Hà: lấy giá ở nút dung lượng đang xem.
+  - FPT Shop: link giữ nguyên `?sku=…`, vì mỗi sku là một dung lượng.
