@@ -22,7 +22,7 @@ DEFAULTS = {
     "thu_tu_mau_model": {
         "Duo": "Trắng Ánh Sao|Star White|Trắng, Trời Đêm|Night Sky|Đêm",
         "18 Pro Max / 18 Pro": "Đỏ Burgundy|Đỏ|Burgundy, Băng Thanh|Xanh Glacier|Glacier|Xanh, Bạc|Silver, Đen|Black",
-        "17 Pro Max / 17 Pro": "Cam Vũ Trụ|Cam|Orange, Xanh Đậm|Xanh|Blue, Bạc|Silver",
+        "17 Pro Max / 17 Pro": "Cam Vũ Trụ|Cam|Orange, Xanh Đậm|Xanh Đen|Xanh|Blue, Bạc|Silver",
         "17": "Đen|Black, Trắng|White, Xanh Lam Khói|Xanh Lam|Lam|Mist Blue, Tím Oải Hương|Tím|Lavender, Xanh Lá Xô Thơm|Xanh Lá|Xô Thơm|Sage",
     },
     "dark": False,
@@ -39,6 +39,12 @@ def load() -> dict:
             pass
     else:
         save(cfg)
+    # bổ sung tên "Xanh Đen" (Minh Tuấn gọi Xanh Đậm của 17 Pro Max) cho config cũ
+    mc = cfg.get("thu_tu_mau_model") or {}
+    for k, v in list(mc.items()):
+        if "17 pro" in k.lower() and "xanh đậm" in str(v).lower() and "xanh đen" not in str(v).lower():
+            mc[k] = str(v).replace("Xanh Đậm|", "Xanh Đậm|Xanh Đen|", 1) if "Xanh Đậm|" in str(v) \
+                else str(v).replace("Xanh Đậm", "Xanh Đậm|Xanh Đen", 1)
     return cfg
 
 

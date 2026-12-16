@@ -70,3 +70,8 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
   - 18 Pro Max / 18 Pro: Đỏ Burgundy, Băng Thanh (Xanh Glacier), Bạc, Đen
   - 17 Pro Max / 17 Pro: Cam Vũ Trụ, Xanh Đậm, Bạc
   - 17: Đen, Trắng, Xanh Lam Khói, Tím Oải Hương, Xanh Lá Xô Thơm
+
+## Bản 2.5.1
+- Minh Tuấn Mobile: không tự đoán "hết hàng" nữa. Bản trước dựa vào nút "Đăng ký nhận thông tin khi có hàng", nhưng nút này có sẵn (ẩn) trong mọi trang nên bị báo sai. Giờ chỉ tô đỏ khi chính ô màu ghi hết hàng hoặc liên hệ.
+- 17 Pro Max / 17 Pro: "Xanh Đen" (cách Minh Tuấn gọi) được gộp vào cột Xanh Đậm. Các tên khác của cùng một màu khai trong Cài đặt đều gộp về một cột.
+- Cửa sổ tool mở toàn màn hình (phóng to tối đa).

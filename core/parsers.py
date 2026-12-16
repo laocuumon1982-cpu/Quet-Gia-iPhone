@@ -237,8 +237,7 @@ class DiDongViet:
 
 
 class MinhTuan:
-    """minhtuanmobile.com: nút dung lượng (kèm giá) rồi "Màu sắc" gồm các ô <tên màu, giá> (giá dạng 31,490,000đ).
-    Trang ghi "Đăng ký nhận thông tin khi có hàng" = màu đang chọn (dấu ✓) hết hàng."""
+    """minhtuanmobile.com: nút dung lượng (kèm giá) rồi "Màu sắc" gồm các ô <tên màu, giá> (giá dạng 31,490,000đ)."""
     name = "Minh Tuấn Mobile"
     domain = "minhtuanmobile.com"
     base = "https://minhtuanmobile.com/"
@@ -276,7 +275,6 @@ class MinhTuan:
                 if re.match(r"https://minhtuanmobile\.com/iphone-[a-z0-9-]+/$", u) and u not in res["link_dung_luong"]:
                     res["link_dung_luong"].append(u)
 
-        het = re.search(r"nhận thông tin khi có hàng|tạm hết hàng", html, re.I) is not None
         t = text_tokens(html)
         best = []
         for st in [i for i, x in enumerate(t) if x == "Màu sắc"]:
@@ -305,10 +303,8 @@ class MinhTuan:
                       and not re.match(r"(?i)iphone", c["ten"])]
             if len(colors) > len(best):
                 best = colors
-        if het and best:
-            chon = [c for c in best if c.get("_chon")] or best[:1]
-            for c in chon:
-                c["trang_thai"] = "Hết hàng"
+        # Không tự đoán hết hàng: nút "Đăng ký nhận thông tin khi có hàng" có sẵn (ẩn) trong mọi trang.
+        # Chỉ ghi hết hàng / liên hệ khi chính ô màu ghi chữ đó.
         for c in best:
             c.pop("_chon", None)
         res["mau"] = best

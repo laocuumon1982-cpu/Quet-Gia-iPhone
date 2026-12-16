@@ -30,15 +30,19 @@ def _model_key(m):
     return " ".join(_low(m).replace("iphone", "").split())
 
 
+MODEL_DISPLAY = {}      # model -> [tên hiển thị của từng màu]
+
+
 def _parse_model_colors(spec):
-    out = []
+    out, disp = [], []
     items = spec if isinstance(spec, list) else str(spec).split(",")
     for it in items:
-        names = it if isinstance(it, list) else str(it).split("|")
-        names = [_low(x) for x in names if str(x).strip()]
-        if names:
-            out.append(names)
-    return out
+        raw = it if isinstance(it, list) else str(it).split("|")
+        raw = [str(x).strip() for x in raw if str(x).strip()]
+        if raw:
+            out.append([_low(x) for x in raw])
+            disp.append(raw[0])
+    return out, disp
 
 
 def set_color_order(order, per_model=None):
@@ -50,10 +54,23 @@ def set_color_order(order, per_model=None):
         COLOR_ORDER = order
     if per_model is not None:
         MODEL_COLORS = {}
+        MODEL_DISPLAY.clear()
         for k, v in (per_model or {}).items():
+            lst, disp = _parse_model_colors(v)
             for key in str(k).split("/"):              # "18 Pro Max / 18 Pro" dùng chung 1 thứ tự
                 if key.strip():
-                    MODEL_COLORS[_model_key(key)] = _parse_model_colors(v)
+                    MODEL_COLORS[_model_key(key)] = lst
+                    MODEL_DISPLAY[_model_key(key)] = disp
+
+
+def canon_color(name, model):
+    """Tên màu chuẩn của model (gộp các tên khác nhau giữa shop/trang về 1 cột). Không khớp thì giữ nguyên."""
+    lst = MODEL_COLORS.get(_model_key(model)) if model else None
+    if lst:
+        i = color_rank(name, model)
+        if i < len(lst):
+            return MODEL_DISPLAY[_model_key(model)][i]
+    return " ".join(str(name).split())
 
 
 def color_rank(name, model=None):
@@ -89,9 +106,10 @@ def build_groups(rows, doi_thu=None):
             g = {"doi_thu": r["doi_thu"], "model": r["model"], "colors": [], "_pos": {}, "caps": {}}
             index[key] = g
             groups.append(g)
-        if r["mau"] not in g["_pos"]:
-            g["_pos"][r["mau"]] = (r.get("vi_tri") or 0, len(g["_pos"]))
-        g["caps"].setdefault(r["dung_luong"], {})[r["mau"]] = r
+        mau = canon_color(r["mau"], r["model"])
+        if mau not in g["_pos"]:
+            g["_pos"][mau] = (r.get("vi_tri") or 0, len(g["_pos"]))
+        g["caps"].setdefault(r["dung_luong"], {})[mau] = r
     for g in groups:
         g["colors"] = sorted(g["_pos"], key=lambda c: (color_rank(c, g["model"]), g["_pos"][c]))
         g["caps"] = [{"cap": c, "cells": g["caps"][c]} for c in sorted(g["caps"], key=cap_value)]

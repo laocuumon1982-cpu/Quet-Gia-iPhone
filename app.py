@@ -131,7 +131,7 @@ def open_window(url):
     from core.paths import data_path
     prof = data_path("ui_profile")
     _no_translate(prof)
-    args = [exe, f"--app={url}", f"--user-data-dir={prof}", "--window-size=1440,900",
+    args = [exe, f"--app={url}", f"--user-data-dir={prof}", "--start-maximized",
             "--no-first-run", "--no-default-browser-check", "--lang=vi",
             "--disable-features=Translate,TranslateUI,msEdgeTranslate,msTranslateOnLoad,EdgeTranslate"]
     try:
