@@ -165,6 +165,70 @@ class CellphoneS:
         return res
 
 
+class DiDongViet:
+    """didongviet.vn: khối "Phiên bản" (link dung lượng) rồi "Màu sắc sản phẩm" gồm các nút <tên màu, giá>."""
+    name = "Di Động Việt"
+    domain = "didongviet.vn"
+    base = "https://didongviet.vn/"
+    STOP = re.compile(r"khuyến mãi|trả góp|ưu đãi|mua ngay|giỏ hàng|^hoặc$|thông số", re.I)
+
+    def is_category(self, url):
+        return "/dien-thoai/" not in urlparse(url).path
+
+    def norm(self, u):
+        return urljoin(self.base, u.strip()).split("?")[0].split("#")[0]
+
+    def product_links(self, html):
+        out = []
+        for m in re.finditer(r'href="((?:https://didongviet\.vn)?/dien-thoai/iphone-[a-z0-9-]+\.html)"', html, re.I):
+            u = self.norm(m.group(1))
+            if u not in out:
+                out.append(u)
+        return out
+
+    def parse_product(self, html):
+        res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+        if not html:
+            return res
+        h1 = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html, re.I)
+        title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", h1.group(1)))).strip() if h1 else ""
+        res["model"], res["dung_luong"] = split_cap(title)
+
+        i_ms = html.find("Màu sắc sản phẩm")
+        i_pb = html.rfind("Phiên bản", 0, i_ms) if i_ms > 0 else html.find("Phiên bản")
+        if 0 <= i_pb < (i_ms if i_ms > 0 else len(html)):
+            for m in re.finditer(r'href="([^"]+\.html)"', html[i_pb:i_ms if i_ms > 0 else i_pb + 4000], re.I):
+                u = self.norm(m.group(1))
+                if "/dien-thoai/iphone-" in u and u not in res["link_dung_luong"] and len(res["link_dung_luong"]) < 8:
+                    res["link_dung_luong"].append(u)
+
+        t = text_tokens(html)
+        starts = [i for i, x in enumerate(t) if x.lower().startswith("màu sắc")]
+        best = []
+        for st in starts:
+            cur, colors = None, []
+            for x in t[st + 1:st + 50]:
+                if self.STOP.search(x):
+                    break
+                if PRICE_RE.match(x):
+                    if cur is not None and cur["gia"] is None and cur["trang_thai"] == "Còn hàng":
+                        cur["gia"] = money(x)
+                    continue
+                if OUT_RE.search(x) and len(x) < 30:
+                    if cur is not None:
+                        cur["trang_thai"] = x[0].upper() + x[1:]
+                    continue
+                if len(x) <= 30 and not re.match(r"[\d\-+%]", x):
+                    cur = {"ten": x, "gia": None, "trang_thai": "Còn hàng"}
+                    colors.append(cur)
+            colors = [c for c in colors if (c["gia"] is not None or c["trang_thai"] != "Còn hàng")
+                      and not re.match(r"(?i)iphone", c["ten"]) and not CAP_RE.search(c["ten"])]
+            if len(colors) > len(best):
+                best = colors
+        res["mau"] = best
+        return res
+
+
 class Generic:
     """Đọc chung cho shop chưa có bộ đọc riêng: lấy giá từ dữ liệu sản phẩm chuẩn (JSON-LD / thẻ meta)
     mà hầu hết web bán hàng đều có. Thường chỉ ra 1 giá/trang (màu "Chung") nếu web không ghi giá từng màu."""
@@ -257,7 +321,7 @@ class Generic:
         return res
 
 
-PARSERS = [CellphoneS()]
+PARSERS = [CellphoneS(), DiDongViet()]
 GENERIC = Generic()
 
 

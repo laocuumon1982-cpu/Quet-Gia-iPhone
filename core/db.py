@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 3
+LINKS_VERSION = 4
 DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
@@ -67,6 +67,25 @@ DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-256gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo-512gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo-1tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo-2tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-max.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-max-512gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-max-1tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-max-2tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-512gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-1tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-18-pro-2tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-max-256gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-max-512gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-max-2tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-256gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-512gb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-1tb.html"),
+    ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-256gb.html"),
 ]
 
 
@@ -91,7 +110,9 @@ class DB:
         ver = self.con.execute("SELECT v FROM meta WHERE k='links_version'").fetchone()
         if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0 or not ver or int(ver[0]) < LINKS_VERSION:
             # Cập nhật danh sách link CellphoneS mặc định (giữ link đối thủ khác bạn đã thêm)
-            self.con.execute("DELETE FROM links WHERE url LIKE '%cellphones.com.vn%'")
+            self.con.execute("DELETE FROM links WHERE url LIKE '%cellphones.com.vn%' OR url LIKE '%didongviet.vn%'")
+            for shop in ("CellphoneS", "Di Động Việt"):
+                self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
             self.con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES('links_version',?)", (str(LINKS_VERSION),))
             # Dọn dữ liệu sai của bản cũ (đọc nhầm bảng mô tả: "màu" là tên máy/dung lượng)

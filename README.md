@@ -44,3 +44,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - **Bảng so sánh**: khi có từ 2 shop trở lên, mỗi model là một bảng với các shop đặt cạnh nhau. Giá rẻ nhất mỗi dung lượng được viền xanh, cột **RẺ NHẤT** ghi giá và tên shop. Nút Copy dán sang Google Sheet giữ đúng bố cục này.
 - Tên model được chuẩn hoá ("Điện thoại iPhone 17 Pro Max 256GB VN/A" thành "iPhone 17 Pro Max") để các shop khớp với nhau.
 - Bỏ hàng ô thống kê ở đầu trang.
+
+## Bản 2.2
+- Thêm **bộ đọc riêng cho Di Động Việt**: đọc giá từng màu trong khối "Màu sắc sản phẩm", và ghi trạng thái "Liên hệ" hoặc hết hàng.
+- Link mặc định được cập nhật: CellphoneS 19 link, Di Động Việt 19 link (theo file của Duy Anh).
