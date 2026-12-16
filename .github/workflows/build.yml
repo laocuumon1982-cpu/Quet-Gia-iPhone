@@ -15,9 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Công cụ
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip
+          for i in 1 2 3; do sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip && break; sleep 20; done
           pip install pillow
-          curl -sL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 | tar xj bin/micromamba
+          for i in 1 2 3; do curl -fsSL --retry 3 https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 | tar xj bin/micromamba && break; sleep 20; done
+          test -x bin/micromamba
       - name: Đóng gói
         run: |
           python3 tools/make_icon.py && mv icon.ico launcher/
