@@ -117,3 +117,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.3
 - Hoàng Phát 360: sản phẩm có bản **New** (Duo, 18 Pro Max, 18 Pro) thì **chỉ lấy bản New**, bỏ hẳn "Active Online", kể cả khi link dán là mã của bản Active Online. Màu nào chưa có bản New thì ghi "Chưa có bản New" (chữ đỏ, không có giá).
+
+## Bản 2.9.4
+- Hoàng Phát 360: màu nào trên web hiện nút **mờ, gạch ngang** (hết hàng, hoặc không có bản New / Chưa active) thì ghi **"Liên hệ"** (chữ đỏ, giữ giá gần nhất). Dòng 17 chỉ lấy bản "Chưa active", không lấy bản "Đã active".

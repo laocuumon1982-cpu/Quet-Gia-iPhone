@@ -433,24 +433,35 @@ class Haravan:
         def is_new(v):                     # bản New (Duo, 18 series) – không lấy "Active Online"
             return re.search(r"\bnew\b", opts(v)) is not None
 
-        def score(v):
-            return (int(v.get("id", 0)) in linked, any(w in opts(v) for w in self.NEW_WORDS), bool(v.get("available")))
+        def is_unactive(v):                # bản Chưa active (17 series)
+            return re.search(r"chưa\s*active|chua\s*active|nguyên seal", opts(v)) is not None
 
-        has_new = any(is_new(v) for v in vs)
+        def score(v):
+            return (int(v.get("id", 0)) in linked, bool(v.get("available")))
+
+        # Bản cần lấy: có New thì chỉ New; không có New mà có Chưa active thì chỉ Chưa active
+        if any(is_new(v) for v in vs):
+            want = is_new
+        elif any(is_unactive(v) for v in vs):
+            want = is_unactive
+        else:
+            want = None
         for color, lst in by_color.items():
-            if has_new:
-                lst = [v for v in lst if is_new(v)]
-                if not lst:
-                    res["mau"].append({"ten": color, "gia": None, "trang_thai": "Chưa có bản New"})
-                    continue
+            if want:
+                lst = [v for v in lst if want(v)]
+            # màu không có bản cần lấy, hoặc đang hết (trên web: nút màu mờ, gạch ngang) -> Liên hệ
+            if not lst or not any(v.get("available", True) for v in lst):
+                res["mau"].append({"ten": color, "gia": None, "trang_thai": "Liên hệ"})
+                continue
             v = max(lst, key=score)
             try:
                 price = int(round(float(v.get("price") or 0) / 100)) or None
             except (TypeError, ValueError):
                 price = None
-            ok = bool(v.get("available", True))
-            res["mau"].append({"ten": color, "gia": price,
-                               "trang_thai": "Còn hàng" if (ok and price) else ("Hết hàng" if not ok else "Liên hệ")})
+            if not v.get("available", True):
+                v = next(x for x in lst if x.get("available", True))
+                price = int(round(float(v.get("price") or 0) / 100)) or None
+            res["mau"].append({"ten": color, "gia": price, "trang_thai": "Còn hàng" if price else "Liên hệ"})
         return res
 
     def parse_product(self, html):
