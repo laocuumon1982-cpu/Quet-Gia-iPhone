@@ -36,7 +36,7 @@ def resource(*parts):
 class Engine:
     def __init__(self):
         self.cfg = config_mod.load()
-        set_color_order(self.cfg.get("thu_tu_mau"))
+        set_color_order(self.cfg.get("thu_tu_mau"), self.cfg.get("thu_tu_mau_model") or {})
         self.db = DB()
         self.lock = threading.Lock()
         self.running = False
@@ -310,7 +310,7 @@ class Api:
             if k in config_mod.DEFAULTS:
                 self.e.cfg[k] = v
         config_mod.save(self.e.cfg)
-        set_color_order(self.e.cfg.get("thu_tu_mau"))
+        set_color_order(self.e.cfg.get("thu_tu_mau"), self.e.cfg.get("thu_tu_mau_model") or {})
         self.e.schedule_next()
         return self.e.cfg
 

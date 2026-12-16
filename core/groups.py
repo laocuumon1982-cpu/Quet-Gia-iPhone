@@ -22,18 +22,51 @@ def _low(s):
     return unicodedata.normalize("NFC", str(s)).lower().strip()
 
 
-def set_color_order(order):
-    global COLOR_ORDER
+# Thứ tự màu riêng từng model: "Màu A|tên khác, Màu B|tên khác" (dấu | = các tên gọi khác nhau giữa shop)
+MODEL_COLORS = {}
+
+
+def _model_key(m):
+    return " ".join(_low(m).replace("iphone", "").split())
+
+
+def _parse_model_colors(spec):
+    out = []
+    items = spec if isinstance(spec, list) else str(spec).split(",")
+    for it in items:
+        names = it if isinstance(it, list) else str(it).split("|")
+        names = [_low(x) for x in names if str(x).strip()]
+        if names:
+            out.append(names)
+    return out
+
+
+def set_color_order(order, per_model=None):
+    global COLOR_ORDER, MODEL_COLORS
     if isinstance(order, str):
         order = order.split(",")
     order = [o.strip() for o in (order or []) if str(o).strip()]
     if order:
         COLOR_ORDER = order
+    if per_model is not None:
+        MODEL_COLORS = {}
+        for k, v in (per_model or {}).items():
+            for key in str(k).split("/"):              # "18 Pro Max / 18 Pro" dùng chung 1 thứ tự
+                if key.strip():
+                    MODEL_COLORS[_model_key(key)] = _parse_model_colors(v)
 
 
-def color_rank(name):
-    """Vị trí màu theo COLOR_ORDER; màu không có trong danh sách xếp sau (giữ thứ tự trên web)."""
+def color_rank(name, model=None):
+    """Vị trí màu: ưu tiên thứ tự riêng của model, không có thì theo COLOR_ORDER chung."""
     n = _low(name)
+    lst = MODEL_COLORS.get(_model_key(model)) if model else None
+    if lst:
+        for pass_ in (0, 1):                       # lượt 1: tên bắt đầu bằng; lượt 2: có chứa
+            for i, names in enumerate(lst):
+                for a in names:
+                    if (pass_ == 0 and n.startswith(a)) or (pass_ == 1 and a in n):
+                        return i
+        return len(lst)
     first = n.split()[0] if n.split() else n
     for pass_ in (0, 1):                      # lượt 1: từ đầu tên màu; lượt 2: có chứa
         for i, c in enumerate(COLOR_ORDER):
@@ -60,7 +93,7 @@ def build_groups(rows, doi_thu=None):
             g["_pos"][r["mau"]] = (r.get("vi_tri") or 0, len(g["_pos"]))
         g["caps"].setdefault(r["dung_luong"], {})[r["mau"]] = r
     for g in groups:
-        g["colors"] = sorted(g["_pos"], key=lambda c: (color_rank(c), g["_pos"][c]))
+        g["colors"] = sorted(g["_pos"], key=lambda c: (color_rank(c, g["model"]), g["_pos"][c]))
         g["caps"] = [{"cap": c, "cells": g["caps"][c]} for c in sorted(g["caps"], key=cap_value)]
         del g["_pos"]
     return groups

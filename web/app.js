@@ -343,6 +343,10 @@ async function loadSettings() {
   $("#sDelay").value = cfg.delay_seconds;
   $("#sOrder").value = (cfg.thu_tu_model || []).join(", ");
   $("#sColors").value = (cfg.thu_tu_mau || []).join(", ");
+  const mo = (cfg.thu_tu_model || []).map(x => x.toLowerCase());
+  const rk = k => { const i = mo.indexOf(k.split("/")[0].trim().toLowerCase()); return i < 0 ? 99 : i; };
+  $("#sModelColors").value = Object.entries(cfg.thu_tu_mau_model || {}).sort((a, b) => rk(a[0]) - rk(b[0]))
+    .map(([k, v]) => `${k}: ${v}`).join("\n");
   sw("#sDark", cfg.dark);
   dirty(false);
   taskStatus();
@@ -351,7 +355,7 @@ async function loadSettings() {
   $(id).classList.toggle("on"); dirty();
   if (id === "#sDark") document.body.classList.toggle("dark", sw("#sDark"));
 });
-$$("#p-settings input").forEach(i => i.oninput = () => dirty());
+$$("#p-settings input, #p-settings textarea").forEach(i => i.oninput = () => dirty());
 $("#bSave").onclick = async () => {
   const data = {
     sheet_webapp_url: $("#sWa").value.trim(), sheet_tab: $("#sTab").value.trim() || "GIA_DOI_THU",
@@ -360,6 +364,9 @@ $("#bSave").onclick = async () => {
     delay_seconds: Math.max(0, parseFloat(String($("#sDelay").value).replace(",", ".")) || 0),
     thu_tu_model: $("#sOrder").value.split(",").map(s => s.trim()).filter(Boolean),
     thu_tu_mau: $("#sColors").value.split(",").map(s => s.trim()).filter(Boolean),
+    thu_tu_mau_model: Object.fromEntries($("#sModelColors").value.split("\n").map(l => {
+      const i = l.indexOf(":"); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : null;
+    }).filter(x => x && x[0] && x[1])),
   };
   cfg = await api("save_settings", data);
   dirty(false);

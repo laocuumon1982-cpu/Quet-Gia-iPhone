@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 5
+LINKS_VERSION = 6
 DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
@@ -65,8 +65,10 @@ DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-2tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-512gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-256gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-17-512gb.html"),
     ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo.html"),
     ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo-512gb.html"),
     ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-duo-1tb.html"),

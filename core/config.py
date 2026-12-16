@@ -18,6 +18,13 @@ DEFAULTS = {
     "auto_bat": False,               # Tự quét lặp lại khi tool đang mở
     "auto_phut": 30,                 # … mỗi bao nhiêu phút
     "thu_tu_mau": ["Đỏ", "Cam", "Xanh", "Bạc", "Đen"],
+    # Thứ tự màu từng model. Dấu phẩy ngăn các màu; dấu | ghi các tên khác của cùng màu (mỗi shop gọi 1 kiểu)
+    "thu_tu_mau_model": {
+        "Duo": "Trắng Ánh Sao|Star White|Trắng, Trời Đêm|Night Sky|Đêm",
+        "18 Pro Max / 18 Pro": "Đỏ Burgundy|Đỏ|Burgundy, Băng Thanh|Xanh Glacier|Glacier|Xanh, Bạc|Silver, Đen|Black",
+        "17 Pro Max / 17 Pro": "Cam Vũ Trụ|Cam|Orange, Xanh Đậm|Xanh|Blue, Bạc|Silver",
+        "17": "Đen|Black, Trắng|White, Xanh Lam Khói|Xanh Lam|Lam|Mist Blue, Tím Oải Hương|Tím|Lavender, Xanh Lá Xô Thơm|Xanh Lá|Xô Thơm|Sage",
+    },
     "dark": False,
 }
 

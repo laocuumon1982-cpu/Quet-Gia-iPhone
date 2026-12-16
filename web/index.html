@@ -136,8 +136,11 @@
         <label class="ck"><span class="sw" id="sFollow"></span> Từ 1 link tự tìm thêm các dung lượng khác của máy đó</label>
         <div class="fr"><label>Nghỉ giữa 2 trang (giây)</label><input id="sDelay" style="max-width:90px;flex:none"></div>
         <div class="fr"><label>Thứ tự model (cách nhau dấu phẩy)</label><input id="sOrder"></div>
-        <div class="fr"><label>Thứ tự màu – mọi shop (cách nhau dấu phẩy)</label><input id="sColors" placeholder="Đỏ, Cam, Xanh, Bạc, Đen"></div>
-        <div class="hint">Màu được nhận theo chữ đầu: "Đỏ Burgundy" = Đỏ, "Xanh Đậm" / "Băng Thanh" = Xanh. Màu không có trong danh sách xếp sau cùng.</div>
+        <div class="fr" style="align-items:flex-start"><label>Thứ tự màu từng model</label>
+          <textarea class="ta" id="sModelColors" style="min-height:120px" spellcheck="false"></textarea></div>
+        <div class="hint">Mỗi dòng 1 model: <b>Model: Màu 1, Màu 2, …</b> · dấu <b>|</b> ghi các tên khác của cùng 1 màu (mỗi shop gọi 1 kiểu),
+          ví dụ <code>Băng Thanh|Xanh Glacier</code> · nhiều model chung thứ tự: <code>18 Pro Max / 18 Pro: …</code></div>
+        <div class="fr"><label>Thứ tự màu – model khác</label><input id="sColors" placeholder="Đỏ, Cam, Xanh, Bạc, Đen"></div>
       </div>
       <div class="sec"><h4>Giao diện &amp; dữ liệu</h4>
         <label class="ck"><span class="sw" id="sDark"></span> Giao diện tối</label>

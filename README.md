@@ -62,3 +62,11 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.4
 - Thêm **bộ đọc riêng cho Minh Tuấn Mobile**: lấy giá từng màu (giá dạng 31,490,000đ). Trang có nút "Đăng ký nhận thông tin khi có hàng" thì màu đang chọn được ghi là Hết hàng.
 - Xoá hết link cũ, nạp lại: CellphoneS 19, Di Động Việt 19, Minh Tuấn Mobile 21.
+
+## Bản 2.5
+- Link CellphoneS mới (21 link): thêm 17 Pro 512GB, 17 512GB, và sửa link 18 Pro Max 2TB bị thiếu chữ "l" ở đuôi ".htm".
+- **Thứ tự màu riêng từng model** (Cài đặt → "Thứ tự màu từng model"). Dấu `|` ghi các tên khác nhau giữa shop:
+  - Duo: Trắng Ánh Sao (Star White), Trời Đêm (Night Sky)
+  - 18 Pro Max / 18 Pro: Đỏ Burgundy, Băng Thanh (Xanh Glacier), Bạc, Đen
+  - 17 Pro Max / 17 Pro: Cam Vũ Trụ, Xanh Đậm, Bạc
+  - 17: Đen, Trắng, Xanh Lam Khói, Tím Oải Hương, Xanh Lá Xô Thơm
