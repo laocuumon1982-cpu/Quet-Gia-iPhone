@@ -11,6 +11,8 @@ DEFAULTS = {
     "auto_sync_after_scan": True,    # Quét xong tự gửi lên Google Sheet
     "delay_seconds": 0.8,            # Nghỉ giữa 2 lần tải trang
     "timeout_seconds": 25,
+    "thu_tu_model": ["Duo", "18 Pro Max", "18 Pro", "17 Pro Max", "17 Pro", "17"],
+    "don_vi_copy": "nghin",          # "nghin" = 41.490 (giống bảng SO GIÁ) | "dong" = 41.490.000
 }
 
 

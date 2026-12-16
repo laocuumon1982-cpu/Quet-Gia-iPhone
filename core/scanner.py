@@ -64,9 +64,10 @@ def run_scan(db, cfg, log=print, stop_flag=None):
             if not sp["mau"]:
                 err(u, f"Không đọc được mục Màu sắc (trang dài {len(html)} ký tự)")
                 continue
-            for m in sp["mau"]:
+            for i, m in enumerate(sp["mau"]):
                 rows.append({"doi_thu": doi_thu, "model": sp["model"], "dung_luong": sp["dung_luong"],
-                             "mau": m["ten"], "gia": m["gia"], "trang_thai": m["trang_thai"], "url": u})
+                             "mau": m["ten"], "gia": m["gia"], "trang_thai": m["trang_thai"], "url": u,
+                             "vi_tri": i})
             log(f"  ✓ {sp['model']} {sp['dung_luong']}: " +
                 ", ".join(f"{m['ten']} {m['gia'] or m['trang_thai']}" for m in sp["mau"]))
 

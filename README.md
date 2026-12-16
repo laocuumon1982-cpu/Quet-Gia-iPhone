@@ -3,6 +3,7 @@
 Tool portable cho Windows để quét giá iPhone của đối thủ theo **dung lượng + màu**. Giá được lưu vào **SQLite** (`data.db`, có lịch sử) và gửi lên **Google Sheet**.
 
 ## Tính năng
+- **Bảng nhóm**: mỗi model một khung giống bảng SO GIÁ (hàng = dung lượng, cột = màu), theo thứ tự Duo → 18 Pro Max → 18 Pro → 17 Pro Max → 17 Pro → 17. Thứ tự này sửa được ở `thu_tu_model` trong config.json. Nút **Copy** từng nhóm hoặc **Copy tất cả**: dán vào Google Sheet/Excel thành bảng, giữ chữ đỏ. Giá copy dạng `41.490` (nghìn) hoặc `41.490.000`. Bấm vào 1 ô để copy riêng ô đó.
 - **Bảng giá**: giá mới nhất của từng biến thể, kèm giá lần trước và mức chênh. Hết hàng hoặc đặt trước thì chữ đỏ, tăng giá nền hồng, giảm giá nền xanh. Nhấp đúp một dòng để xem lịch sử giá.
 - **Thay đổi giá**: những lần đổi giá hoặc đổi trạng thái trong 1, 3, 7, 30 hoặc 90 ngày.
 - **Link đối thủ**: dán link trang danh mục (tool tự tìm mọi sản phẩm) hoặc link trang sản phẩm (tool tự lấy đủ dung lượng và màu).

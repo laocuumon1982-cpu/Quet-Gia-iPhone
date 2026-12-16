@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS prices (
     gia INTEGER,
     trang_thai TEXT,
     url TEXT,
-    thoi_gian TEXT
+    thoi_gian TEXT,
+    vi_tri INTEGER DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ix_prices_key ON prices(doi_thu, model, dung_luong, mau, scan_id);
 CREATE TABLE IF NOT EXISTS errors (
@@ -85,6 +86,9 @@ class DB:
         self.con = sqlite3.connect(path, check_same_thread=False)
         self.con.row_factory = sqlite3.Row
         self.con.executescript(SCHEMA)
+        cols = [r[1] for r in self.con.execute("PRAGMA table_info(prices)")]
+        if "vi_tri" not in cols:  # nâng cấp DB cũ
+            self.con.execute("ALTER TABLE prices ADD COLUMN vi_tri INTEGER DEFAULT 0")
         if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0:
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
         self.con.commit()
@@ -143,10 +147,10 @@ class DB:
     def add_prices(self, scan_id, rows):
         t = now()
         self.con.executemany(
-            "INSERT INTO prices(scan_id,doi_thu,model,dung_luong,mau,gia,trang_thai,url,thoi_gian)"
-            " VALUES(?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO prices(scan_id,doi_thu,model,dung_luong,mau,gia,trang_thai,url,thoi_gian,vi_tri)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?)",
             [(scan_id, r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"],
-              r["trang_thai"], r["url"], t) for r in rows])
+              r["trang_thai"], r["url"], t, r.get("vi_tri", 0)) for r in rows])
         self.con.commit()
 
     def add_error(self, scan_id, url, loi):
@@ -161,7 +165,7 @@ class DB:
     def errors_of(self, scan_id):
         return [dict(r) for r in self.con.execute("SELECT * FROM errors WHERE scan_id=?", (scan_id,))]
 
-    def latest_table(self):
+    def latest_table(self, order=None):
         """Giá mới nhất của từng biến thể + giá lần quét trước đó (để so tăng/giảm)."""
         q = """
         WITH ranked AS (
@@ -169,7 +173,7 @@ class DB:
                 PARTITION BY doi_thu, model, dung_luong, mau ORDER BY scan_id DESC, id DESC) rn
             FROM prices p
         )
-        SELECT a.doi_thu, a.model, a.dung_luong, a.mau, a.gia, a.trang_thai, a.url, a.thoi_gian,
+        SELECT a.doi_thu, a.model, a.dung_luong, a.mau, a.gia, a.trang_thai, a.url, a.thoi_gian, a.vi_tri,
                b.gia AS gia_truoc,
                (SELECT p2.gia FROM prices p2 WHERE p2.doi_thu=a.doi_thu AND p2.model=a.model
                   AND p2.dung_luong=a.dung_luong AND p2.mau=a.mau AND p2.gia IS NOT NULL
@@ -180,7 +184,7 @@ class DB:
         WHERE a.rn=1
         """
         rows = [dict(r) for r in self.con.execute(q)]
-        rows.sort(key=sort_key)
+        rows.sort(key=lambda r: sort_key(r, order))
         return rows
 
     def history(self, doi_thu, model, dung_luong, mau, limit=200):
@@ -214,5 +218,19 @@ def cap_value(s: str) -> int:
     return n * 1024 if "TB" in s else n
 
 
-def sort_key(r):
-    return (r["doi_thu"], r["model"], cap_value(r["dung_luong"]), r["mau"])
+MODEL_ORDER = ["Duo", "18 Pro Max", "18 Pro", "17 Pro Max", "17 Pro", "17"]
+
+
+def model_rank(model: str, order=None) -> int:
+    """Vị trí model theo thứ tự trong config (thu_tu_model); model lạ xếp cuối."""
+    order = order or MODEL_ORDER
+    m = " ".join(model.lower().replace("iphone", "").split())
+    for i, o in enumerate(order):
+        if m == " ".join(o.lower().replace("iphone", "").split()):
+            return i
+    return len(order)
+
+
+def sort_key(r, order=None):
+    return (model_rank(r["model"], order), r["model"], r["doi_thu"], cap_value(r["dung_luong"]),
+            r.get("vi_tri") or 0, r["mau"])

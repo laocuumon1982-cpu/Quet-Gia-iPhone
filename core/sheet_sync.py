@@ -4,7 +4,7 @@ from .fetch import post_json
 
 def build_payload(db, cfg):
     rows = []
-    for r in db.latest_table():
+    for r in db.latest_table(cfg.get("thu_tu_model")):
         chenh = (r["gia"] - r["gia_truoc"]) if (r["gia"] and r["gia_truoc"]) else None
         # Không có giá (liên hệ/hết hàng) -> ghi giá gần nhất, chữ đỏ + cột Trạng thái báo rõ
         rows.append([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"] or r["gia_gan_nhat"], r["gia_truoc"],

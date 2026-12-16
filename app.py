@@ -22,6 +22,8 @@ from core.parsers import PARSERS, competitor_name, parser_for
 from core.paths import LOG_FILE, app_dir
 from core.scanner import run_scan
 from core.sheet_sync import sync
+from core.clipboard import set_clipboard, table_to_html, table_to_text
+from core.groups import build_groups, cell_price, fmt_price, group_to_cells
 
 TASK_NAME = "QuetGiaIPhone_HangNgay"
 
@@ -94,6 +96,7 @@ class App(tk.Tk):
 
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        self._tab_groups()
         self._tab_prices()
         self._tab_changes()
         self._tab_links()
@@ -116,9 +119,167 @@ class App(tk.Tk):
         tv.tag_configure("giam", background="#e6f4ea")
         return tv
 
+    # ---------------- Bảng nhóm (giống bảng SO GIÁ)
+    def _tab_groups(self):
+        f = ttk.Frame(self.nb, padding=8)
+        self.tab_groups = f
+        self.nb.add(f, text="  Bảng nhóm  ")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=(0, 6))
+        ttk.Label(bar, text="Đối thủ:").pack(side="left")
+        self.cb_g_doithu = ttk.Combobox(bar, state="readonly", width=16)
+        self.cb_g_doithu.pack(side="left", padx=(4, 14))
+        self.cb_g_doithu.bind("<<ComboboxSelected>>", lambda e: self.refresh_groups())
+        ttk.Label(bar, text="Copy giá dạng:").pack(side="left")
+        self.var_unit = tk.StringVar(value=self.cfg.get("don_vi_copy", "nghin"))
+        for txt, val in (("41.490 (nghìn)", "nghin"), ("41.490.000 (đồng)", "dong")):
+            ttk.Radiobutton(bar, text=txt, value=val, variable=self.var_unit,
+                            command=self._unit_changed).pack(side="left", padx=4)
+        ttk.Button(bar, text="📋  Copy tất cả nhóm", command=self.copy_all_groups).pack(side="left", padx=12)
+        self.lbl_copy = ttk.Label(bar, text="Bấm vào 1 ô giá để copy riêng ô đó", foreground="#666")
+        self.lbl_copy.pack(side="left")
+
+        wrap = ttk.Frame(f)
+        wrap.pack(fill="both", expand=True)
+        self.g_canvas = tk.Canvas(wrap, highlightthickness=0, background="#ffffff")
+        vs = ttk.Scrollbar(wrap, orient="vertical", command=self.g_canvas.yview)
+        self.g_canvas.configure(yscrollcommand=vs.set)
+        self.g_canvas.pack(side="left", fill="both", expand=True)
+        vs.pack(side="right", fill="y")
+        self.g_inner = tk.Frame(self.g_canvas, background="#ffffff")
+        self.g_win = self.g_canvas.create_window((0, 0), window=self.g_inner, anchor="nw")
+        self.g_inner.bind("<Configure>", lambda e: self.g_canvas.configure(scrollregion=self.g_canvas.bbox("all")))
+        self.g_canvas.bind("<Configure>", self._groups_resized)
+        self.g_canvas.bind_all("<MouseWheel>", self._wheel)
+        self._g_cols = 0
+        self._groups = []
+
+    def _wheel(self, e):
+        if self.nb.select() == str(self.tab_groups):
+            self.g_canvas.yview_scroll(int(-e.delta / 120), "units")
+
+    def _unit_changed(self):
+        self.cfg["don_vi_copy"] = self.var_unit.get()
+        config_mod.save(self.cfg)
+
+    def _groups_resized(self, e):
+        self.g_canvas.itemconfigure(self.g_win, width=e.width)
+        if abs(e.width - self._g_cols) > 40:      # _g_cols lưu bề rộng lần vẽ trước
+            self._g_cols = e.width
+            if getattr(self, "_g_job", None):
+                self.after_cancel(self._g_job)
+            self._g_job = self.after(120, self._draw_groups)
+
+    def refresh_groups(self):
+        rows = self.db.latest_table(self.cfg.get("thu_tu_model"))
+        names = sorted({r["doi_thu"] for r in rows})
+        cur = self.cb_g_doithu.get()
+        self.cb_g_doithu["values"] = ["Tất cả"] + names
+        if cur not in ["Tất cả"] + names:
+            cur = names[0] if len(names) == 1 else "Tất cả"
+        self.cb_g_doithu.set(cur)
+        self._groups = build_groups(rows, None if cur == "Tất cả" else cur)
+        self._draw_groups()
+
+    def _draw_groups(self):
+        for w in self.g_inner.winfo_children():
+            w.destroy()
+        if not self._groups:
+            tk.Label(self.g_inner, text="Chưa có dữ liệu – bấm ▶ Quét ngay", bg="#ffffff",
+                     fg="#888", font=("Segoe UI", 12)).grid(padx=20, pady=30)
+            return
+        # Xếp thẻ theo thứ tự, hết chỗ ngang thì xuống hàng (giữ đúng thứ tự Duo → 18 Pro Max → …)
+        avail = max(400, self.g_canvas.winfo_width() - 10)
+        row_frame, used = None, avail + 1
+        for g in self._groups:
+            card_probe = self._group_card(self.g_inner, g)
+            card_probe.update_idletasks()
+            w = card_probe.winfo_reqwidth() + 16
+            if row_frame is None or used + w > avail:
+                row_frame = tk.Frame(self.g_inner, background="#ffffff")
+                row_frame.pack(anchor="w", fill="x")
+                used = 0
+            card_probe.destroy()
+            card = self._group_card(row_frame, g)
+            card.pack(side="left", anchor="n", padx=8, pady=8)
+            used += w
+
+    def _group_card(self, parent, g):
+        BORDER, HEAD, SUB = "#bfbfbf", "#595959", "#a6a6a6"
+        unit = self.var_unit.get()
+        card = tk.Frame(parent, background=BORDER, bd=0)
+        n = len(g["colors"])
+        top = tk.Frame(card, background=HEAD)
+        top.grid(row=0, column=0, columnspan=n + 1, sticky="we", padx=1, pady=(1, 0))
+        tk.Label(top, text=g["model"].upper(), bg=HEAD, fg="white",
+                 font=("Segoe UI", 11, "bold"), padx=8, pady=4).pack(side="left")
+        tk.Label(top, text=g["doi_thu"], bg=HEAD, fg="#e0e0e0", font=("Segoe UI", 9)).pack(side="left")
+        tk.Button(top, text="📋 Copy", relief="flat", bg="#7f7f7f", fg="white", activebackground="#999",
+                  cursor="hand2", font=("Segoe UI", 9), command=lambda: self.copy_groups([g])).pack(
+            side="right", padx=4, pady=3)
+
+        cw = max(9, min(16, max([len(c) for c in g["colors"]] + [6]) + 2))
+
+        def cell(r, c, text, bg="#ffffff", fg="#000000", bold=False, w=None, cmd=None, tip=None):
+            w = w or cw
+            lb = tk.Label(card, text=text, bg=bg, fg=fg, width=w, padx=4, pady=3,
+                          font=("Segoe UI", 10, "bold" if bold else "normal"))
+            lb.grid(row=r, column=c, sticky="nsew", padx=(1, 0) if c else (1, 0), pady=(1, 0))
+            if c == n:
+                lb.grid_configure(padx=1)
+            if cmd:
+                lb.configure(cursor="hand2")
+                lb.bind("<Button-1>", lambda e: cmd())
+            if tip:
+                lb.bind("<Enter>", lambda e: self.lbl_copy.config(text=tip))
+            return lb
+
+        cell(1, 0, "Dung lượng", SUB, "white", True, 10)
+        for j, c in enumerate(g["colors"]):
+            cell(1, j + 1, c.upper(), SUB, "white", True)
+        for i, cap in enumerate(g["caps"]):
+            r = i + 2
+            cell(r, 0, cap["cap"], "#f2f2f2", "#000", False, 10)
+            for j, c in enumerate(g["colors"]):
+                row = cap["cells"].get(c)
+                v, ok = cell_price(row)
+                txt = fmt_price(v, unit) if row else "–"
+                tip = None
+                if row:
+                    tip = (f"{g['model']} {cap['cap']} {c}: {fmt_price(v, 'dong') or 'không có giá'}đ"
+                           f" – {row['trang_thai']} – cập nhật {row['thoi_gian']}")
+                bg = "#ffffff"
+                if row and ok and row["gia"] and row["gia_truoc"] and row["gia"] != row["gia_truoc"]:
+                    bg = "#fde8e8" if row["gia"] > row["gia_truoc"] else "#e6f4ea"
+                cell(r, j + 1, txt, bg, "#000000" if ok else "#ff0000", True,
+                     cmd=(lambda t=txt: self._copy_one(t)) if row else None, tip=tip)
+        # viền dưới
+        tk.Frame(card, height=1, bg=BORDER).grid(row=len(g["caps"]) + 2, column=0, columnspan=n + 1)
+        return card
+
+    def _copy_one(self, text):
+        set_clipboard(text, None, self)
+        self.lbl_copy.config(text=f"Đã copy: {text}")
+
+    def copy_groups(self, groups):
+        unit = self.var_unit.get()
+        show_dt = len({g["doi_thu"] for g in self._groups}) > 1
+        all_rows = []
+        for k, g in enumerate(groups):
+            if k:
+                all_rows.append([{"text": ""}])
+            all_rows.extend(group_to_cells(g, unit, show_dt))
+        html_tables = "".join(table_to_html(group_to_cells(g, unit, show_dt)) + "<br>" for g in groups)
+        set_clipboard(table_to_text(all_rows), html_tables, self)
+        self.lbl_copy.config(text=f"Đã copy {len(groups)} nhóm – dán vào Google Sheet/Excel (giữ chữ đỏ)")
+
+    def copy_all_groups(self):
+        if self._groups:
+            self.copy_groups(self._groups)
+
     def _tab_prices(self):
         f = ttk.Frame(self.nb, padding=8)
-        self.nb.add(f, text="  Bảng giá  ")
+        self.nb.add(f, text="  Danh sách giá  ")
         bar = ttk.Frame(f)
         bar.pack(fill="x", pady=(0, 6))
         ttk.Label(bar, text="Đối thủ:").pack(side="left")
@@ -213,6 +374,7 @@ class App(tk.Tk):
 
     def _tab_log(self):
         f = ttk.Frame(self.nb, padding=8)
+        self.tab_log = f
         self.nb.add(f, text="  Nhật ký  ")
         self.txt_log = tk.Text(f, wrap="word", font=("Consolas", 10), height=10)
         vs = ttk.Scrollbar(f, orient="vertical", command=self.txt_log.yview)
@@ -222,6 +384,7 @@ class App(tk.Tk):
 
     # ---------------- data views
     def refresh_all(self):
+        self.refresh_groups()
         self.refresh_prices()
         self.refresh_changes()
         self.refresh_links()
@@ -233,7 +396,7 @@ class App(tk.Tk):
             self.lbl_status.config(text="Chưa quét lần nào – bấm ▶ Quét ngay")
 
     def refresh_prices(self):
-        rows = self.db.latest_table()
+        rows = self.db.latest_table(self.cfg.get("thu_tu_model"))
         names = sorted({r["doi_thu"] for r in rows})
         cur = self.cb_doithu.get() or "Tất cả"
         self.cb_doithu["values"] = ["Tất cả"] + names
@@ -350,7 +513,7 @@ class App(tk.Tk):
         self.btn_scan.config(state="disabled")
         self.btn_stop.config(state="normal")
         self.lbl_status.config(text="Đang quét…")
-        self.nb.select(4)
+        self.nb.select(self.tab_log)
         self.log("=== Bắt đầu quét ===")
         cfg = dict(self.cfg)
 
@@ -380,7 +543,7 @@ class App(tk.Tk):
             messagebox.showerror(APP_NAME, err)
         self.refresh_all()
         if res and res[1]:
-            self.nb.select(0)
+            self.nb.select(self.tab_groups)
 
     def do_sync(self):
         self.save_settings(silent=True)
@@ -399,7 +562,7 @@ class App(tk.Tk):
         with open(path, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
             w.writerow(["Đối thủ", "Model", "Dung lượng", "Màu", "Giá", "Giá trước", "Trạng thái", "Cập nhật", "Link"])
-            for r in self.db.latest_table():
+            for r in self.db.latest_table(self.cfg.get("thu_tu_model")):
                 w.writerow([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"] or r["gia_gan_nhat"] or "",
                             r["gia_truoc"] or "", r["trang_thai"], r["thoi_gian"], r["url"]])
         messagebox.showinfo(APP_NAME, "Đã xuất file:\n" + path)
