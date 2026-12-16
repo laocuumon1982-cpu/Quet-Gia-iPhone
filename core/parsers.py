@@ -86,6 +86,8 @@ class CellphoneS:
         # ---- Cách 1 (chắc nhất): neo theo ảnh màu trong khối chọn màu: alt="<H1>-<Màu>"
         #      (ảnh thư viện có dạng "<H1> - 1" nên không bị lẫn; bảng mô tả không có ảnh này)
         base = re.sub(r"\s+", " ", title_full).strip().lower()
+        # alt ảnh màu có lúc kèm dung lượng ("iPhone 18 Pro 512GB-Đen"), có lúc không ("iPhone 18 Pro-Đen")
+        bases = {base, title.lower(), re.sub(r"\s+", " ", res["model"]).strip().lower()}
         anchors = []                                  # (vị trí kết thúc thẻ img, màu)
         seen_c = set()
         for m in re.finditer(r'<img\b[^>]*?\balt="([^"]*)"[^>]*>', html, re.I):
@@ -94,7 +96,7 @@ class CellphoneS:
                 continue
             pre, col = a.rsplit("-", 1)
             col = col.strip()
-            if pre.endswith(" ") or pre.strip().lower() != base or not col or len(col) > 30 or col.isdigit() \
+            if pre.endswith(" ") or re.sub(r"\s+", " ", pre).strip().lower() not in bases or not col or len(col) > 30 or col.isdigit() \
                     or NOT_COLOR.search(col):
                 continue
             if col in seen_c:
