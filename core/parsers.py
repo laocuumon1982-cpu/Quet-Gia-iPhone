@@ -341,6 +341,13 @@ class MinhTuan:
                 if re.match(r"https://minhtuanmobile\.com/iphone-[a-z0-9-]+/$", u) and u not in res["link_dung_luong"]:
                     res["link_dung_luong"].append(u)
 
+        # ---- Cách 1: từng ô màu (label/radio) trong khối "Màu sắc" ngay sau "Giá bán": tên + giá ghi trong chính ô đó
+        boxes = self._color_boxes(html, i_ms)
+        if boxes:
+            res["mau"] = boxes
+            return res
+
+        # ---- Cách 2 (dự phòng): chuỗi chữ sau "Màu sắc"
         t = text_tokens(html)
         best = []
         for st in [i for i, x in enumerate(t) if x == "Màu sắc"]:
@@ -375,6 +382,41 @@ class MinhTuan:
             c.pop("_chon", None)
         res["mau"] = best
         return res
+
+    def _color_boxes(self, html, i_ms):
+        if i_ms is None or i_ms < 0:
+            i_ms = html.find("Màu sắc")
+        if i_ms < 0:
+            return []
+        seg = html[i_ms:i_ms + 20000]
+        stop = re.search(r"Khuyến mãi|Ưu đãi thanh toán|Mua ngay|Thêm giỏ", seg, re.I)
+        if stop:
+            seg = seg[:stop.start()]
+        parts = re.split(r"(?=<label\b)", seg, flags=re.I)
+        if len(parts) < 2:
+            parts = re.split(r"(?=<input\b[^>]*type=[\"']?radio)", seg, flags=re.I)
+        out, seen = [], set()
+        for ch in parts[1:]:
+            toks = [x for x in text_tokens(ch) if x not in ("✓", "✔")]
+            price = next((money(x) for x in toks if PRICE_RE.match(x)), None)
+            name = ""
+            for am in re.finditer(r'\b(?:title|alt|data-name|data-title)="([^"]*)"', ch, re.I):
+                v = re.sub(r"\s+", " ", _html.unescape(am.group(1))).strip()
+                if v and len(v) <= 30 and not re.search(r"\d{1,3}[.,]\d{3}", v) and not re.match(r"(?i)iphone", v):
+                    name = v
+                    break
+            if not name:
+                name = next((x for x in toks if not PRICE_RE.match(x) and not OUT_RE.search(x)
+                             and not NOT_COLOR.search(x) and len(x) <= 30 and not re.match(r"[\d\-+%]", x)), "")
+            if not name or name in seen or CAP_RE.search(name) or re.match(r"(?i)iphone", name):
+                continue
+            st = next((x for x in toks if OUT_RE.search(x) and len(x) < 30), None)
+            if price is None and not st:
+                continue                 # ô không giá, không ghi hết hàng -> không phải ô màu
+            seen.add(name)
+            out.append({"ten": name, "gia": price,
+                        "trang_thai": (st[0].upper() + st[1:]) if st else "Còn hàng"})
+        return out
 
 
 class PagePrice:

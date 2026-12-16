@@ -143,3 +143,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.10
 - Cập nhật: mở lại tool chắc hơn (thử qua Explorer, rồi mở trực tiếp, rồi qua cmd; kiểm tra tool đã chạy mới thôi). Ghi nhật ký cập nhật vào `capnhat.log` cạnh exe.
+
+## Bản 2.9.11
+- Minh Tuấn Mobile: giá từng màu lấy trong chính ô màu của khối "Màu sắc" (không lấy "Giá bán" hay giá nút dung lượng).
