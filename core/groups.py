@@ -57,3 +57,62 @@ def group_to_cells(g, unit="nghin", show_doi_thu=True):
             row.append({"text": fmt_price(v, unit), "red": not ok, "bold": True})
         rows.append(row)
     return rows
+
+
+def build_compare(rows, shop_order=None):
+    """So sánh nhiều shop: mỗi model 1 bảng, các shop đặt cạnh nhau (giống bảng SO GIÁ).
+    Trả về [{model, shops:[{doi_thu, colors, cells:{cap:{mau: row}}}], caps:[...], best:{cap: (giá, shop)}}]"""
+    per_shop = build_groups(rows)
+    order = list(shop_order or [])
+    models, idx = [], {}
+    for g in per_shop:
+        m = idx.get(g["model"])
+        if m is None:
+            m = {"model": g["model"], "shops": [], "_caps": set()}
+            idx[g["model"]] = m
+            models.append(m)
+        m["shops"].append({"doi_thu": g["doi_thu"], "colors": g["colors"],
+                           "cells": {c["cap"]: c["cells"] for c in g["caps"]}})
+        m["_caps"].update(c["cap"] for c in g["caps"])
+    rank = {s: i for i, s in enumerate(order)}
+    for m in models:
+        m["shops"].sort(key=lambda s: rank.get(s["doi_thu"], len(rank)))
+        m["caps"] = sorted(m.pop("_caps"), key=cap_value)
+        m["best"] = {}
+        for cap in m["caps"]:
+            best = None
+            for s in m["shops"]:
+                for r in s["cells"].get(cap, {}).values():
+                    if r and r["gia"] and r["trang_thai"] == "Còn hàng" and (best is None or r["gia"] < best[0]):
+                        best = (r["gia"], s["doi_thu"])
+            m["best"][cap] = best
+    return models
+
+
+def compare_to_cells(m, unit="nghin"):
+    """Bảng so sánh 1 model -> hàng ô cho copy (có gộp ô tên shop)."""
+    shops = m["shops"]
+    total = 1 + sum(max(1, len(s["colors"])) for s in shops) + 1
+    rows = [[{"text": m["model"].upper(), "bold": True, "bg": "#595959", "fg": "#ffffff", "span": total}]]
+    r1 = [{"text": "Dung lượng", "bold": True, "bg": "#a6a6a6", "fg": "#ffffff"}]
+    r2 = [{"text": "", "bg": "#a6a6a6"}]
+    for s in shops:
+        r1.append({"text": s["doi_thu"], "bold": True, "bg": "#7f7f7f", "fg": "#ffffff", "span": max(1, len(s["colors"]))})
+        r2 += [{"text": c.upper(), "bold": True, "bg": "#d9d9d9"} for c in (s["colors"] or [""])]
+    r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff"})
+    r2.append({"text": "", "bg": "#16a34a"})
+    rows += [r1, r2]
+    for cap in m["caps"]:
+        best = m["best"].get(cap)
+        row = [{"text": cap}]
+        for s in shops:
+            cells = s["cells"].get(cap, {})
+            for c in (s["colors"] or [""]):
+                r = cells.get(c)
+                v, ok = cell_price(r)
+                is_best = bool(best and r and ok and r["gia"] == best[0])
+                row.append({"text": fmt_price(v, unit) if r else "", "red": not ok, "bold": True,
+                            "bg": "#dcf3e3" if is_best else None})
+        row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True, "fg": "#15803d"})
+        rows.append(row)
+    return rows

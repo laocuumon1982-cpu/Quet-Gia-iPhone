@@ -57,7 +57,7 @@ function go(p) {
   $$(".page").forEach(s => s.classList.toggle("on", s.id === "p-" + p));
   $("#title").textContent = TITLES[p][0];
   $("#sub").textContent = TITLES[p][1];
-  const mini = p === "links" || p === "settings";
+  const mini = p === "settings";
   $("#miniLog").style.display = $("#miniLogL").style.display = mini ? "" : "none";
   if (p === "groups") loadGroups();
   if (p === "list") loadList();
@@ -70,7 +70,8 @@ $$(".nav").forEach(n => n.onclick = () => go(n.dataset.p));
 $("#fold").onclick = () => $("#side").classList.toggle("mini");
 
 /* ---------------------------------------------------------------- bảng nhóm */
-let unit = "nghin", gData = { groups: [], competitors: [] };
+let unit = "nghin", gData = { groups: [], competitors: [], compare: [] }, view = "cmp";
+$$("#viewSeg div").forEach(d => d.onclick = () => { view = d.dataset.v; renderGroups(); });
 function setUnit(u) {
   unit = u;
   $$("#unitSeg div").forEach(d => d.classList.toggle("on", d.dataset.u === u));
@@ -85,7 +86,7 @@ async function loadGroups() {
   try {
     gData = await api("groups", $("#gDoiThu").value || "");
     const sel = $("#gDoiThu"), cur = sel.value;
-    sel.innerHTML = `<option value="">Tất cả</option>` + gData.competitors.map(c => `<option>${esc(c)}</option>`).join("");
+    sel.innerHTML = `<option value="">Tất cả shop</option>` + gData.competitors.map(c => `<option>${esc(c)}</option>`).join("");
     sel.value = gData.competitors.includes(cur) ? cur : "";
     renderGroups();
   } catch (e) { toast("Lỗi tải bảng: " + e.message, true); }
@@ -109,6 +110,10 @@ function cellInfo(r) {
 
 function renderGroups() {
   const box = $("#ggrid");
+  const canCmp = gData.compare && gData.compare.length > 0;
+  $("#viewSeg").hidden = !canCmp;
+  $$("#viewSeg div").forEach(d => d.classList.toggle("on", d.dataset.v === view));
+  if (canCmp && view === "cmp") return renderCompare();
   if (!gData.groups.length) {
     box.innerHTML = `<div class="empty2"><span class="big">₫</span>Chưa có giá – bấm <b>▶ Quét ngay</b></div>`;
     return;
@@ -135,6 +140,34 @@ function renderGroups() {
   });
 }
 
+function renderCompare() {
+  const box = $("#ggrid");
+  box.innerHTML = gData.compare.map((m, mi) => {
+    const h1 = `<tr><th rowspan="2">Dung lượng</th>` + m.shops.map(sh =>
+      `<th class="shop" colspan="${Math.max(1, sh.colors.length)}">${esc(sh.doi_thu)}</th>`).join("") +
+      `<th class="best" rowspan="2">RẺ NHẤT</th></tr>`;
+    const h2 = `<tr>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) =>
+      `<th class="${k === 0 ? "sep" : ""}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
+    const body = m.caps.map(cap => {
+      const best = m.best[cap];
+      return `<tr><td>${esc(cap)}</td>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) => {
+        const r = (sh.cells[cap] || {})[c], i = cellInfo(r), sep = k === 0 ? " sep" : "";
+        if (!i) return `<td class="na${sep}">–</td>`;
+        const txt = money(i.v, unit);
+        const isb = best && r.gia === best[0] && i.ok ? " isbest" : "";
+        return `<td class="${i.cls}${sep}${isb}" title="${esc(sh.doi_thu + " · " + i.tip)}" data-copy="${esc(txt)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
+      }).join("")).join("") +
+        `<td class="bestc">${best ? `${money(best[0], unit)}<small>${esc(best[1])}</small>` : "–"}</td></tr>`;
+    }).join("");
+    return `<div class="gcard"><div class="gh"><b>${esc(m.model.toUpperCase())}</b>
+      <small>${m.shops.map(x => esc(x.doi_thu)).join(" · ")}</small>
+      <button class="btn sm" data-m="${mi}">📋 Copy</button></div>
+      <table class="gtab">${h1}${h2}${body}</table></div>`;
+  }).join("");
+  $$("#ggrid td.p").forEach(td => td.onclick = () => copyText(td.dataset.copy, td));
+  $$("#ggrid .gh .btn").forEach(b => b.onclick = () => copyGroups([gData.compare[+b.dataset.m].model], true));
+}
+
 async function copyText(t, td) {
   if (!t) return;
   let ok = false;
@@ -144,9 +177,10 @@ async function copyText(t, td) {
   toast(ok ? `Đã copy: ${t}` : "Không copy được", !ok);
 }
 
-async function copyGroups(models) {
+async function copyGroups(models, cmp) {
+  if (cmp === undefined) cmp = !!(gData.compare && gData.compare.length && view === "cmp");
   try {
-    const r = await api("copy_groups", models || null, $("#gDoiThu").value || "", unit);
+    const r = await api("copy_groups", models || null, $("#gDoiThu").value || "", unit, cmp);
     let ok = r.ok;
     if (!ok && navigator.clipboard && window.ClipboardItem) {
       try {
@@ -202,19 +236,30 @@ async function loadChanges() {
   }).join("") || `<tr><td colspan="8" class="empty">Không có thay đổi trong ${days} ngày</td></tr>`;
 }
 
-/* ---------------------------------------------------------------- link */
+/* ---------------------------------------------------------------- shop + link */
+let curShop = "";
 async function loadLinks() {
-  const rows = await api("links");
-  const info = await api("info");
-  $("#supported").textContent = info.parsers.join(", ");
-  const off = rows.filter(l => !l.bat).length;
-  $("#kBody").innerHTML = rows.map(l => `<tr>
-    <td><span class="sw ${l.bat ? "on" : ""}" data-t="${l.id}"></span></td><td>${esc(l.doi_thu)}</td>
-    <td style="font-family:Consolas,monospace;font-size:12.5px">${esc(l.url)}</td>
-    <td>${l.ho_tro ? '<b style="color:#16a34a">✓ Có</b>' : '<b style="color:#e0262a">Chưa</b>'}</td>
-    <td><button class="btn sm" data-o="${esc(l.url)}">Mở</button> <button class="btn sm" data-d="${l.id}">Xoá</button></td></tr>`).join("")
-    || `<tr><td colspan="5" class="empty">Chưa có link</td></tr>`;
+  const shops = await api("shops");
+  if (!shops.find(x => x.ten === curShop)) curShop = shops.length ? shops[0].ten : "";
+  $("#shopTabs").innerHTML = shops.map(x =>
+    `<div class="st ${x.ten === curShop ? "on" : ""}" data-s="${esc(x.ten)}">${esc(x.ten)} <small>${x.so_bat}/${x.so_link}</small></div>`).join("")
+    + `<div class="st add" id="bAddShop">＋ Thêm shop</div>`;
+  $$("#shopTabs .st[data-s]").forEach(t => t.onclick = () => { curShop = t.dataset.s; loadLinks(); });
+  $("#bAddShop").onclick = addShop;
+  $("#shopBox").hidden = !curShop;
+  const off = shops.reduce((a, x) => a + x.so_link - x.so_bat, 0);
   $("#bd-links").hidden = !off; $("#bd-links").textContent = off ? off + " tắt" : "";
+  if (!curShop) { $("#kBody").innerHTML = `<tr><td colspan="4" class="empty">Bấm ＋ Thêm shop để bắt đầu</td></tr>`; return; }
+  const sh = shops.find(x => x.ten === curShop);
+  $("#shopName").textContent = curShop;
+  $("#shopInfo").textContent = `${sh.so_link} link · ${sh.so_bat} đang bật`;
+  const rows = await api("links", curShop);
+  $("#kBody").innerHTML = rows.map(l => `<tr>
+    <td><span class="sw ${l.bat ? "on" : ""}" data-t="${l.id}"></span></td>
+    <td style="font-family:Consolas,monospace;font-size:12.5px">${esc(l.url)}</td>
+    <td>${l.bo_doc === "Đọc chung" ? '<b style="color:#ea580c">Đọc chung</b>' : `<b style="color:#16a34a">✓ ${esc(l.bo_doc)}</b>`}</td>
+    <td><button class="btn sm" data-o="${esc(l.url)}">Mở</button> <button class="btn sm" data-d="${l.id}">Xoá</button></td></tr>`).join("")
+    || `<tr><td colspan="4" class="empty">Shop này chưa có link – dán link vào ô bên trên</td></tr>`;
   $$("#kBody [data-t]").forEach(b => b.onclick = async () => { await api("toggle_link", b.dataset.t); loadLinks(); });
   $$("#kBody [data-o]").forEach(b => b.onclick = () => api("open_url", b.dataset.o));
   $$("#kBody [data-d]").forEach(b => b.onclick = async () => {
@@ -223,10 +268,34 @@ async function loadLinks() {
     }
   });
 }
+async function askName(title, val = "") {
+  const ok = await dialog(title, `<div class="fr"><input id="nmIn" value="${esc(val)}" placeholder="Ví dụ: Di Động Việt" style="flex:1"></div>`, "OK");
+  setTimeout(() => {}, 0);
+  return ok ? ($("#nmIn").value || "").trim() : "";
+}
+async function addShop() {
+  const n = await askName("Tên shop mới");
+  if (!n) return;
+  await api("add_shop", n); curShop = n; loadLinks();
+  toast(`Đã thêm shop ${n} – dán link sản phẩm vào ô bên dưới`);
+}
+$("#bShopRen").onclick = async () => {
+  const n = await askName("Đổi tên shop", curShop);
+  if (!n || n === curShop) return;
+  await api("rename_shop", curShop, n); curShop = n; loadLinks();
+};
+$("#bShopDel").onclick = async () => {
+  if (await dialog("Xoá shop", `Xoá shop <b>${esc(curShop)}</b> và toàn bộ link của shop? (Lịch sử giá vẫn giữ)`, "Xoá shop")) {
+    await api("delete_shop", curShop); curShop = ""; loadLinks();
+  }
+};
+$("#bShopL").onclick = async () => { await api("move_shop", curShop, -1); loadLinks(); };
+$("#bShopR").onclick = async () => { await api("move_shop", curShop, 1); loadLinks(); };
 $("#bAddLinks").onclick = async () => {
-  const n = await api("add_links", $("#newLinks").value);
+  if (!curShop) return addShop();
+  const n = await api("add_links", $("#newLinks").value, curShop);
   $("#newLinks").value = "";
-  toast(`Đã thêm ${n} link`);
+  toast(`Đã thêm ${n} link vào ${curShop}`);
   loadLinks();
 };
 
@@ -367,10 +436,6 @@ async function poll() {
     const s = await api("state", logN);
     logN = s.log_n;
     addLogs(s.logs);
-    $("#sTotal").textContent = s.stats.total;
-    $("#sOk").textContent = s.stats.ok;
-    $("#sOut").textContent = s.stats.out;
-    $("#sChg").textContent = `${s.stats.up} / ${s.stats.down}`;
     $("#bScan").disabled = s.running;
     $("#bStop").disabled = !s.running;
     const pct = s.running && s.prog.n ? Math.round(s.prog.i * 100 / s.prog.n) : (s.running ? 5 : 0);

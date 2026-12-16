@@ -32,12 +32,22 @@ def money(s: str) -> int:
 
 
 def split_cap(title: str):
-    m = CAP_RE.search(title)
-    if not m:
-        return title.strip(), ""
-    cap = (m.group(1) + m.group(2)).upper()
-    model = (title[:m.start()] + title[m.end():]).strip()
-    return re.sub(r"\s+", " ", model), cap
+    """'Điện thoại iPhone 17 Pro Max 256GB | Chính hãng VN/A' -> ('iPhone 17 Pro Max', '256GB')
+    Chuẩn hoá tên để các shop khác nhau ra cùng 1 model (so sánh được)."""
+    t = re.sub(r"\s+", " ", title).strip()
+    i = t.lower().find("iphone")
+    if i > 0:
+        t = t[i:]
+    m = CAP_RE.search(t)
+    cap = (m.group(1) + m.group(2)).upper() if m else ""
+    model = t[:m.start()] if m else t
+    model = re.split(r"[|(\[–]| - |chính hãng|vn/a|cũ|like new", model, flags=re.I)[0]
+    model = re.sub(r"\s+", " ", model).strip(" -")
+    if model.lower().startswith("iphone"):
+        words = model[6:].split()
+        model = " ".join(["iPhone"] + [w.capitalize() if w.isalpha() and (w.isupper() or w.islower()) else w
+                                       for w in words])
+    return model, cap
 
 
 class CellphoneS:
@@ -155,19 +165,112 @@ class CellphoneS:
         return res
 
 
+class Generic:
+    """Đọc chung cho shop chưa có bộ đọc riêng: lấy giá từ dữ liệu sản phẩm chuẩn (JSON-LD / thẻ meta)
+    mà hầu hết web bán hàng đều có. Thường chỉ ra 1 giá/trang (màu "Chung") nếu web không ghi giá từng màu."""
+    name = "Đọc chung"
+    domain = ""
+
+    def is_category(self, url):
+        return False
+
+    def norm(self, u):
+        return u.strip().split("#")[0]
+
+    def product_links(self, html):
+        return []
+
+    @staticmethod
+    def _ld_products(html):
+        import json
+        out = []
+        for m in re.finditer(r'<script[^>]+application/ld\+json[^>]*>([\s\S]*?)</script>', html, re.I):
+            try:
+                data = json.loads(m.group(1).strip())
+            except Exception:
+                continue
+            stack = [data]
+            while stack:
+                d = stack.pop()
+                if isinstance(d, list):
+                    stack.extend(d)
+                elif isinstance(d, dict):
+                    tp = d.get("@type")
+                    tps = tp if isinstance(tp, list) else [tp]
+                    if "Product" in tps or "ProductGroup" in tps:
+                        out.append(d)
+                    for k in ("@graph", "hasVariant", "itemListElement"):
+                        if k in d:
+                            stack.append(d[k])
+        return out
+
+    @staticmethod
+    def _status(av):
+        av = str(av or "").lower()
+        if "outofstock" in av or "soldout" in av or "discontinued" in av:
+            return "Hết hàng"
+        if "preorder" in av or "presale" in av:
+            return "Đặt trước"
+        return "Còn hàng"
+
+    def parse_product(self, html):
+        res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+        if not html:
+            return res
+        h1 = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html, re.I)
+        title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", h1.group(1)))).strip() if h1 else ""
+        prods = self._ld_products(html)
+        if not title and prods:
+            title = str(prods[0].get("name", ""))
+        res["model"], res["dung_luong"] = split_cap(title)
+        seen = set()
+        for p in prods:
+            offers = p.get("offers") or []
+            offers = offers if isinstance(offers, list) else [offers]
+            for o in offers:
+                if not isinstance(o, dict):
+                    continue
+                price = o.get("price") or o.get("lowPrice")
+                try:
+                    price = int(float(str(price).replace(",", ""))) if price not in (None, "") else None
+                except ValueError:
+                    price = None
+                if price and price < 100000:          # giá ghi theo nghìn/triệu -> bỏ
+                    price = None
+                color = str(p.get("color") or o.get("color") or "").strip()
+                if not color and len(prods) + len(offers) > 2:
+                    nm = str(o.get("name") or p.get("name") or "")
+                    color = nm.replace(title, "").strip(" -|") if title and title in nm else ""
+                color = color or "Chung"
+                if color in seen:
+                    continue
+                seen.add(color)
+                res["mau"].append({"ten": color, "gia": price,
+                                   "trang_thai": self._status(o.get("availability")) if price else "Không hiện giá"})
+        if not res["mau"]:
+            m = re.search(r'(?:itemprop="price"|property="(?:product:price:amount|og:price:amount)")[^>]*content="([\d.,]+)"', html, re.I) \
+                or re.search(r'content="([\d.,]+)"[^>]*(?:itemprop="price"|property="(?:product:price:amount|og:price:amount)")', html, re.I)
+            if m:
+                v = int(float(m.group(1).replace(",", ""))) if m.group(1).count(".") <= 1 else money(m.group(1))
+                if v >= 100000:
+                    res["mau"].append({"ten": "Chung", "gia": v, "trang_thai": "Còn hàng"})
+        return res
+
+
 PARSERS = [CellphoneS()]
+GENERIC = Generic()
 
 
-def parser_for(url: str):
+def parser_for(url: str, allow_generic=True):
     host = urlparse(url).netloc.lower()
     for p in PARSERS:
         if host.endswith(p.domain):
             return p
-    return None
+    return GENERIC if (allow_generic and host) else None
 
 
 def competitor_name(url: str) -> str:
-    p = parser_for(url)
+    p = parser_for(url, allow_generic=False)
     if p:
         return p.name
     host = urlparse(url).netloc.lower().replace("www.", "")

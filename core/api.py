@@ -13,7 +13,7 @@ from . import APP_NAME, APP_VERSION
 from . import config as config_mod
 from .clipboard import set_clipboard, table_to_html, table_to_text
 from .db import DB, now
-from .groups import build_groups, group_to_cells
+from .groups import build_compare, build_groups, compare_to_cells, group_to_cells
 from .parsers import PARSERS, competitor_name, parser_for
 from .paths import app_dir, data_path
 from .scanner import run_scan
@@ -151,14 +151,23 @@ class Api:
     # ---------------- dữ liệu
     def groups(self, doi_thu=""):
         rows = self.e.db.latest_table(self.e.cfg.get("thu_tu_model"))
-        names = sorted({r["doi_thu"] for r in rows})
+        order = self.e.db.shops()
+        names = sorted({r["doi_thu"] for r in rows}, key=lambda x: order.index(x) if x in order else 99)
         gs = build_groups(rows, doi_thu or None)
         out = []
         for g in gs:
             out.append({"model": g["model"], "doi_thu": g["doi_thu"], "colors": g["colors"],
                         "caps": [{"cap": c["cap"], "cells": {m: _row_out(r) for m, r in c["cells"].items()}}
                                  for c in g["caps"]]})
-        return {"competitors": names, "groups": out}
+        compare = []
+        if not doi_thu and len(names) > 1:
+            for m in build_compare(rows, order):
+                compare.append({"model": m["model"], "caps": m["caps"],
+                                "best": {k: list(v) if v else None for k, v in m["best"].items()},
+                                "shops": [{"doi_thu": sh["doi_thu"], "colors": sh["colors"],
+                                           "cells": {cap: {c: _row_out(r) for c, r in cs.items()}
+                                                     for cap, cs in sh["cells"].items()}} for sh in m["shops"]]})
+        return {"competitors": names, "groups": out, "compare": compare}
 
     def table(self):
         return [_row_out(r) for r in self.e.db.latest_table(self.e.cfg.get("thu_tu_model"))]
@@ -189,9 +198,22 @@ class Api:
         return {"ok": ok, "msg": msg}
 
     # ---------------- copy
-    def copy_groups(self, models=None, doi_thu="", unit=None):
+    def copy_groups(self, models=None, doi_thu="", unit=None, compare=False):
         unit = unit or self.e.cfg.get("don_vi_copy", "nghin")
         rows = self.e.db.latest_table(self.e.cfg.get("thu_tu_model"))
+        if compare:
+            ms = build_compare(rows, self.e.db.shops())
+            if models:
+                ms = [m for m in ms if m["model"] in models]
+            all_rows = []
+            for k, m in enumerate(ms):
+                if k:
+                    all_rows.append([{"text": ""}])
+                all_rows.extend(compare_to_cells(m, unit))
+            html = "".join(table_to_html(compare_to_cells(m, unit)) + "<br>" for m in ms)
+            text = table_to_text(all_rows)
+            ok = set_clipboard(text, html) if IS_WIN else False
+            return {"ok": ok, "text": text, "html": html, "n": len(ms)}
         gs = build_groups(rows, doi_thu or None)
         if models:
             gs = [g for g in gs if f"{g['doi_thu']}|{g['model']}" in models]
@@ -222,20 +244,49 @@ class Api:
         self.open_path(d)
         return path
 
-    # ---------------- link
-    def links(self):
+    # ---------------- shop + link
+    def shops(self):
+        links = self.e.db.links()
+        out = []
+        for t in self.e.db.shops():
+            ls = [l for l in links if l["doi_thu"] == t]
+            out.append({"ten": t, "so_link": len(ls), "so_bat": sum(1 for l in ls if l["bat"])})
+        return out
+
+    def add_shop(self, ten):
+        return self.e.db.add_shop(ten)
+
+    def rename_shop(self, old, new):
+        self.e.db.rename_shop(old, new)
+        return True
+
+    def delete_shop(self, ten):
+        self.e.db.delete_shop(ten)
+        return True
+
+    def move_shop(self, ten, step):
+        self.e.db.move_shop(ten, int(step))
+        return True
+
+    def links(self, shop=""):
         out = []
         for l in self.e.db.links():
-            l["ho_tro"] = bool(parser_for(l["url"]))
+            if shop and l["doi_thu"] != shop:
+                continue
+            p = parser_for(l["url"])
+            l["ho_tro"] = bool(p)
+            l["bo_doc"] = p.name if p else ""
             out.append(l)
         return out
 
-    def add_links(self, text):
+    def add_links(self, text, shop=""):
         n = 0
+        if shop:
+            self.e.db.add_shop(shop)
         for line in str(text).replace(",", "\n").splitlines():
             u = line.strip()
             if u.startswith("http"):
-                self.e.db.add_link(competitor_name(u), u)
+                self.e.db.add_link(shop or competitor_name(u), u)
                 n += 1
         return n
 

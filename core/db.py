@@ -86,6 +86,8 @@ class DB:
         if "vi_tri" not in cols:  # nâng cấp DB cũ
             self.con.execute("ALTER TABLE prices ADD COLUMN vi_tri INTEGER DEFAULT 0")
         self.con.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+        self.con.execute("CREATE TABLE IF NOT EXISTS shops (ten TEXT PRIMARY KEY, thu_tu INTEGER DEFAULT 0)")
+        self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES('CellphoneS',0)")
         ver = self.con.execute("SELECT v FROM meta WHERE k='links_version'").fetchone()
         if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0 or not ver or int(ver[0]) < LINKS_VERSION:
             # Cập nhật danh sách link CellphoneS mặc định (giữ link đối thủ khác bạn đã thêm)
@@ -113,6 +115,46 @@ class DB:
                 os.remove(os.path.join(bdir, f))
             except Exception:
                 pass
+
+    # ---------- shops (mỗi shop 1 tab) ----------
+    def shops(self):
+        # shop có link nhưng chưa có trong bảng shops -> thêm vào cuối
+        for (t,) in self.con.execute("SELECT DISTINCT doi_thu FROM links WHERE doi_thu NOT IN (SELECT ten FROM shops)").fetchall():
+            self.add_shop(t)
+        return [r[0] for r in self.con.execute("SELECT ten FROM shops ORDER BY thu_tu, rowid")]
+
+    def add_shop(self, ten):
+        ten = (ten or "").strip()
+        if ten:
+            n = self.con.execute("SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops").fetchone()[0]
+            self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,?)", (ten, n))
+            self.con.commit()
+        return ten
+
+    def rename_shop(self, old, new):
+        new = (new or "").strip()
+        if not new or new == old:
+            return
+        self.con.execute("UPDATE shops SET ten=? WHERE ten=?", (new, old))
+        self.con.execute("UPDATE links SET doi_thu=? WHERE doi_thu=?", (new, old))
+        self.con.execute("UPDATE prices SET doi_thu=? WHERE doi_thu=?", (new, old))
+        self.con.commit()
+
+    def delete_shop(self, ten):
+        self.con.execute("DELETE FROM links WHERE doi_thu=?", (ten,))
+        self.con.execute("DELETE FROM shops WHERE ten=?", (ten,))
+        self.con.commit()
+
+    def move_shop(self, ten, step):
+        lst = self.shops()
+        if ten not in lst:
+            return
+        i = lst.index(ten)
+        j = max(0, min(len(lst) - 1, i + step))
+        lst.insert(j, lst.pop(i))
+        for k, t in enumerate(lst):
+            self.con.execute("UPDATE shops SET thu_tu=? WHERE ten=?", (k, t))
+        self.con.commit()
 
     # ---------- links ----------
     def links(self, only_on=False):

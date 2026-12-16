@@ -37,3 +37,10 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - **Tự quét mỗi N phút** khi tool đang mở (chọn 5 phút đến 12 giờ, hoặc tự nhập), có đồng hồ đếm ngược.
 - Đọc CellphoneS theo ảnh của từng màu trong khối chọn màu. Bản cũ đọc nhầm bảng mô tả, ra cột "IPHONE DUO 256GB"; bản này đã sửa lỗi đó và tự dọn dữ liệu sai.
 - Đóng gói: `tools/build_portable.sh` tạo `QuetGiaIPhone.exe` (launcher), thư mục `runtime\` (Python 3.12) và mã nguồn.
+
+## Bản 2.1
+- **Link đối thủ chia tab theo shop**: thêm, đổi tên, xoá và sắp xếp shop. Mỗi tab có ô dán link riêng.
+- Shop chưa có bộ đọc riêng dùng **bộ đọc chung**: lấy giá từ dữ liệu sản phẩm chuẩn của web (JSON-LD hoặc thẻ meta).
+- **Bảng so sánh**: khi có từ 2 shop trở lên, mỗi model là một bảng với các shop đặt cạnh nhau. Giá rẻ nhất mỗi dung lượng được viền xanh, cột **RẺ NHẤT** ghi giá và tên shop. Nút Copy dán sang Google Sheet giữ đúng bố cục này.
+- Tên model được chuẩn hoá ("Điện thoại iPhone 17 Pro Max 256GB VN/A" thành "iPhone 17 Pro Max") để các shop khớp với nhau.
+- Bỏ hàng ô thống kê ở đầu trang.

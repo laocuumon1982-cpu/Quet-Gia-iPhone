@@ -54,17 +54,11 @@
     </div>
   </div>
 
-  <div class="stats">
-    <div class="stat" style="--c:#2f7fa3"><div class="l">TỔNG GIÁ</div><div class="n" id="sTotal">0</div><div class="sq">₫</div></div>
-    <div class="stat" style="--c:#16a34a"><div class="l">CÒN HÀNG</div><div class="n" id="sOk">0</div><div class="sq">✓</div></div>
-    <div class="stat" style="--c:#e0262a"><div class="l">HẾT / LIÊN HỆ</div><div class="n" id="sOut">0</div><div class="sq">!</div></div>
-    <div class="stat" style="--c:#ea580c"><div class="l">ĐỔI GIÁ (TĂNG / GIẢM)</div><div class="n" id="sChg">0 / 0</div><div class="sq">⇅</div></div>
-  </div>
-
   <!-- ============ BẢNG NHÓM ============ -->
   <section class="page on" id="p-groups">
     <div class="toolbar">
-      <label>Đối thủ</label><select id="gDoiThu"></select>
+      <label>Shop</label><select id="gDoiThu"></select>
+      <div class="seg sm" id="viewSeg" hidden><div data-v="cmp">⇄ So sánh các shop</div><div data-v="each">Từng shop</div></div>
       <label style="margin-left:8px">Copy giá</label>
       <div class="seg sm" id="unitSeg"><div data-u="nghin">41.490</div><div data-u="dong">41.490.000</div></div>
       <div class="legend2"><span><i style="background:#fff;border-color:#e0262a"></i><b style="color:#e0262a">Đỏ</b> = hết hàng / giá liên hệ (giữ giá gần nhất)</span>
@@ -95,13 +89,19 @@
 
   <!-- ============ LINK ============ -->
   <section class="page" id="p-links">
-    <div class="sec" style="margin-top:12px">
-      <h4>Thêm link</h4>
-      <div class="d">Dán 1 hoặc nhiều link (mỗi dòng 1 link): trang sản phẩm từng dung lượng, hoặc trang danh mục. Web đang đọc được: <b id="supported"></b></div>
-      <textarea class="ta" id="newLinks" placeholder="https://cellphones.com.vn/iphone-18-pro-max.html&#10;https://cellphones.com.vn/iphone-18-pro-max-512gb.html"></textarea>
-      <div class="row-acts"><span class="hint">Link trùng sẽ tự bỏ qua.</span><button class="btn red" id="bAddLinks">+ Thêm link</button></div>
+    <div class="shoptabs" id="shopTabs"></div>
+    <div class="sec" style="margin-top:10px" id="shopBox">
+      <div class="shophead"><h4 id="shopName" style="margin:0">CellphoneS</h4>
+        <span class="hint" id="shopInfo"></span><span class="sp" style="flex:1"></span>
+        <button class="btn sm" id="bShopL" title="Chuyển sang trái">◀</button><button class="btn sm" id="bShopR" title="Chuyển sang phải">▶</button>
+        <button class="btn sm" id="bShopRen">✎ Đổi tên</button><button class="btn sm" id="bShopDel">🗑 Xoá shop</button></div>
+      <div class="d" style="margin-top:8px">Dán link trang sản phẩm của shop này, mỗi dòng 1 link (mỗi dung lượng 1 link).
+        <b>CellphoneS</b> có bộ đọc riêng (đủ giá từng màu). Shop khác dùng <b>bộ đọc chung</b>: lấy giá từ dữ liệu sản phẩm chuẩn của web –
+        thường ra 1 giá/trang; nếu shop nào đọc chưa đúng, gửi link cho Duy Anh làm bộ đọc riêng.</div>
+      <textarea class="ta" id="newLinks" placeholder="https://…/iphone-17-pro-max-256gb&#10;https://…/iphone-17-pro-max-512gb"></textarea>
+      <div class="row-acts"><span class="hint">Link trùng sẽ tự bỏ qua.</span><button class="btn red" id="bAddLinks">+ Thêm link vào shop này</button></div>
     </div>
-    <div class="tablewrap"><table><thead><tr><th style="width:70px">BẬT</th><th>ĐỐI THỦ</th><th>LINK</th><th>ĐỌC ĐƯỢC</th><th style="width:150px"></th></tr></thead>
+    <div class="tablewrap"><table><thead><tr><th style="width:70px">BẬT</th><th>LINK</th><th style="width:130px">BỘ ĐỌC</th><th style="width:150px"></th></tr></thead>
       <tbody id="kBody"></tbody></table></div>
   </section>
 
