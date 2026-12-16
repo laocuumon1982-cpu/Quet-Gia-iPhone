@@ -5,6 +5,8 @@ import os
 from .paths import CONFIG_FILE
 
 DEFAULTS = {
+    "bo_chot_tich_hop": [],         # domain shop đã bỏ chốt cấu hình tích hợp sẵn
+
     "shop_khong_quet": [],          # shop bỏ tích ở Bảng giá theo nhóm -> không quét
 
     "sheet_webapp_url": "",          # URL Web App Apps Script (đồng bộ Google Sheet)

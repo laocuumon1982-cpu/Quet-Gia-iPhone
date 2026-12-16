@@ -22,6 +22,8 @@ from .paths import data_path
 DIR_NAME = "Cấu hình"
 CFG_FILE = "cauhinh.json"
 CORE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Cấu hình đã chốt NHÚNG SẴN trong chương trình (đi kèm exe, nằm trong runtime/app/cauhinh_tich_hop)
+BUILTIN_DIR = os.path.join(os.path.dirname(CORE_DIR), "cauhinh_tich_hop")
 
 _loaded = {}          # domain -> {"info": dict, "parser": obj, "dir": path}
 _errors = {}          # tên thư mục -> lỗi khi nạp
@@ -80,37 +82,82 @@ def _remember_builtin():
             _builtin[p.domain] = p
 
 
+def _disabled_builtin():
+    """Các domain mà người dùng đã bấm 'Bỏ chốt' cấu hình tích hợp (ghi trong config.json)."""
+    try:
+        from . import config as cm
+        return set(cm.load().get("bo_chot_tich_hop") or [])
+    except Exception:                # noqa: BLE001
+        return set()
+
+
+def _set_disabled_builtin(domain, on):
+    from . import config as cm
+    cfg = cm.load()
+    lst = set(cfg.get("bo_chot_tich_hop") or [])
+    (lst.add if on else lst.discard)(domain)
+    cfg["bo_chot_tich_hop"] = sorted(lst)
+    cm.save(cfg)
+
+
+def _load_dir(d, tag, info_extra):
+    f = os.path.join(d, CFG_FILE)
+    with open(f, encoding="utf-8") as fh:
+        info = json.load(fh)
+    info.update(info_extra)
+    pmod = _import(os.path.join(d, "parsers.py"), tag + "_parsers")
+    cls = getattr(pmod, info["lop"])
+    parser = _restore(cls, info.get("thong_so", {}))
+    rp = os.path.join(d, "render.py")
+    if os.path.isfile(rp):
+        parser._qgi_render = _import(rp, tag + "_render")
+    parser._qgi_locked = info
+    return info, parser
+
+
 def load_all(log=print):
-    """Nạp mọi cấu hình đã chốt, thay parser của shop tương ứng. Gọi 1 lần khi mở tool."""
+    """Nạp cấu hình đã chốt: trước hết bản NHÚNG SẴN trong chương trình, sau đó thư mục "Cấu hình" cạnh exe
+    (nếu có, cùng shop thì thư mục cạnh exe được ưu tiên). Gọi 1 lần khi mở tool."""
     _remember_builtin()
+    for dom in list(_loaded):
+        _uninstall(dom)
     _loaded.clear()
     _errors.clear()
+    off = _disabled_builtin()
+    sources = []
+    if os.path.isdir(BUILTIN_DIR):
+        sources += [(os.path.join(BUILTIN_DIR, sub), sub, True) for sub in sorted(os.listdir(BUILTIN_DIR))]
     root = base_dir()
-    if not os.path.isdir(root):
-        return []
-    for i, sub in enumerate(sorted(os.listdir(root))):
-        d = os.path.join(root, sub)
-        f = os.path.join(d, CFG_FILE)
-        if sub.startswith("_") or not os.path.isfile(f):
+    if os.path.isdir(root):
+        sources += [(os.path.join(root, sub), sub, False) for sub in sorted(os.listdir(root))]
+    for i, (d, sub, builtin) in enumerate(sources):
+        if sub.startswith("_") or not os.path.isfile(os.path.join(d, CFG_FILE)):
             continue
         try:
-            with open(f, encoding="utf-8") as fh:
-                info = json.load(fh)
-            tag = f"qgi_locked_{i}"
-            pmod = _import(os.path.join(d, "parsers.py"), tag + "_parsers")
-            cls = getattr(pmod, info["lop"])
-            parser = _restore(cls, info.get("thong_so", {}))
-            rp = os.path.join(d, "render.py")
-            if os.path.isfile(rp):
-                parser._qgi_render = _import(rp, tag + "_render")
-            parser._qgi_locked = info
+            info, parser = _load_dir(d, f"qgi_locked_{i}", {"tich_hop": builtin})
+            if builtin and parser.domain in off:
+                continue
             _install(parser)
-            _loaded[parser.domain] = {"info": info, "parser": parser, "dir": d}
-            log(f"🔒 Dùng cấu hình đã chốt: {info.get('shop')} (chốt ở bản {info.get('phien_ban')}, {info.get('luu_luc')})")
+            _loaded[parser.domain] = {"info": info, "parser": parser, "dir": d, "tich_hop": builtin}
         except Exception as e:      # noqa: BLE001
             _errors[sub] = str(e)
             log(f"! Không nạp được cấu hình '{sub}': {e} – shop này dùng code bản hiện tại")
+    for lk in _loaded.values():
+        inf = lk["info"]
+        log(f"🔒 Dùng cấu hình đã chốt{' (tích hợp sẵn)' if lk['tich_hop'] else ''}: {inf.get('shop')} "
+            f"(chốt ở bản {inf.get('phien_ban')}, {inf.get('luu_luc')})")
     return list(_loaded)
+
+
+def _uninstall(dom):
+    lst = builtin_parsers.PARSERS
+    for k, p in enumerate(lst):
+        if p.domain == dom:
+            if dom in _builtin:
+                lst[k] = _builtin[dom]
+            else:
+                lst.pop(k)
+            break
 
 
 def _install(parser):
@@ -120,6 +167,18 @@ def _install(parser):
             lst[k] = parser
             return
     lst.append(parser)
+
+
+def _builtin_domains():
+    out = set()
+    if os.path.isdir(BUILTIN_DIR):
+        for sub in os.listdir(BUILTIN_DIR):
+            try:
+                with open(os.path.join(BUILTIN_DIR, sub, CFG_FILE), encoding="utf-8") as fh:
+                    out.add(json.load(fh)["domain"])
+            except Exception:        # noqa: BLE001
+                pass
+    return out
 
 
 def _parser_of(shop, links):
@@ -146,19 +205,21 @@ def status(shop_names, links_by_shop):
     for name in shop_names:
         p = _parser_of(name, links_by_shop.get(name, []))
         row = {"shop": name, "so_link": len(links_by_shop.get(name, [])), "ho_tro": p is not None,
-               "domain": p.domain if p else "", "chot": False}
+               "domain": p.domain if p else "", "chot": False,
+               "co_tich_hop": bool(p is not None and p.domain in _builtin_domains())}
         if p is not None:
             seen.add(p.domain)
             lk = _loaded.get(p.domain)
             if lk:
                 inf = lk["info"]
                 row.update(chot=True, phien_ban=inf.get("phien_ban"), luu_luc=inf.get("luu_luc"),
-                           so_link_chot=len(inf.get("links", [])), thu_muc=lk["dir"])
+                           so_link_chot=len(inf.get("links", [])), thu_muc=lk["dir"], tich_hop=lk["tich_hop"])
         rows.append(row)
     for dom, lk in _loaded.items():            # cấu hình đã chốt mà shop không còn trong danh sách
         if dom not in seen:
             inf = lk["info"]
             rows.append({"shop": inf.get("shop"), "so_link": 0, "ho_tro": True, "domain": dom, "chot": True,
+                         "tich_hop": lk["tich_hop"],
                          "phien_ban": inf.get("phien_ban"), "luu_luc": inf.get("luu_luc"),
                          "so_link_chot": len(inf.get("links", [])), "thu_muc": lk["dir"]})
     errs = [{"thu_muc": k, "loi": v} for k, v in _errors.items()]
@@ -208,23 +269,30 @@ def save(shop, links, log=print):
 
 
 def unlock(shop):
-    """Bỏ chốt: đổi tên thư mục thành _bo_chot_<shop>_<thời gian> (không xoá), shop quay lại dùng code bản hiện tại."""
+    """Bỏ chốt. Thư mục "Cấu hình" cạnh exe: đổi tên thành _bo_chot_… (không xoá).
+    Cấu hình tích hợp sẵn: ghi vào config.json để không nạp nữa (bấm 'Dùng lại cấu hình tích hợp' để bật lại)."""
     _remember_builtin()
     for dom, lk in list(_loaded.items()):
-        if lk["info"].get("shop") == shop or (lk["parser"].name == shop):
-            dst = os.path.join(base_dir(), f"_bo_chot_{_safe(shop)}_{datetime.now():%Y%m%d_%H%M%S}")
-            shutil.move(lk["dir"], dst)
-            lst = builtin_parsers.PARSERS
-            for k, p in enumerate(lst):
-                if p.domain == dom:
-                    if dom in _builtin:
-                        lst[k] = _builtin[dom]
-                    else:
-                        lst.pop(k)
-                    break
-            del _loaded[dom]
+        if lk["info"].get("shop") == shop or lk["parser"].name == shop:
+            if lk["tich_hop"]:
+                _set_disabled_builtin(dom, True)
+                dst = "tích hợp sẵn (tắt)"
+            else:
+                dst = os.path.join(base_dir(), f"_bo_chot_{_safe(shop)}_{datetime.now():%Y%m%d_%H%M%S}")
+                shutil.move(lk["dir"], dst)
+            load_all(lambda *a: None)
             return dst
     return None
+
+
+def use_builtin(shop, links):
+    """Bật lại cấu hình tích hợp sẵn cho shop (sau khi đã bỏ chốt)."""
+    p = _parser_of(shop, links)
+    if p is None:
+        return False
+    _set_disabled_builtin(p.domain, False)
+    load_all(lambda *a: None)
+    return True
 
 
 def _write_readme():

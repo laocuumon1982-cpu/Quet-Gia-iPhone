@@ -1,0 +1,60 @@
+{
+  "shop": "Hoàng Hà Mobile",
+  "ten_bo_doc": "Hoàng Hà Mobile",
+  "domain": "hoanghamobile.com",
+  "lop": "PagePrice",
+  "thong_so": {
+    "name": {
+      "v": "Hoàng Hà Mobile"
+    },
+    "domain": {
+      "v": "hoanghamobile.com"
+    },
+    "prefer": {
+      "t": "tuple",
+      "v": []
+    },
+    "keep_query": {
+      "v": false
+    },
+    "browser_label": {
+      "v": "~Giá bán"
+    },
+    "min_delay": {
+      "v": 2.5
+    },
+    "max_workers": {
+      "v": 1
+    },
+    "only_prefer": {
+      "v": false
+    }
+  },
+  "phien_ban": "2.9.14",
+  "chot_lan_dau": "16/12/2026 19:26",
+  "luu_luc": "16/12/2026 19:26",
+  "links": [
+    "https://hoanghamobile.com/dien-thoai/iphone-duo",
+    "https://hoanghamobile.com/dien-thoai/iphone-duo-512gb",
+    "https://hoanghamobile.com/dien-thoai/iphone-duo-1tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-duo-2tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max-512gb",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max-1tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-max-2tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-512gb",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-1tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-18-pro-2tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max-512gb",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max-1tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro-max-2tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro-512gb",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-pro-1tb",
+    "https://hoanghamobile.com/dien-thoai/iphone-17",
+    "https://hoanghamobile.com/dien-thoai/iphone-17-512gb"
+  ],
+  "ghi_chu": "Cấu hình đã chốt – tool bản sau sẽ dùng nguyên code trong thư mục này cho shop này. Muốn bỏ chốt: bấm 'Bỏ chốt' trong tool."
+}

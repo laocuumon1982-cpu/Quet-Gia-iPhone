@@ -328,6 +328,14 @@ class Api:
             self.e.log(f"🔓 Bỏ chốt cấu hình {shop} – thư mục cũ đổi tên thành {os.path.basename(d)}")
         return bool(d)
 
+    def lock_use_builtin(self, shop):
+        if self.e.running:
+            raise ValueError("Đang quét – chờ quét xong")
+        ok = locked_mod.use_builtin(shop, self._links_by_shop().get(shop, []))
+        if ok:
+            self.e.log(f"🔒 Dùng lại cấu hình tích hợp sẵn cho {shop}")
+        return ok
+
     def lock_open_dir(self):
         d = locked_mod.base_dir()
         os.makedirs(d, exist_ok=True)

@@ -1,0 +1,53 @@
+{
+  "shop": "24hStore",
+  "ten_bo_doc": "24hStore",
+  "domain": "24hstore.vn",
+  "lop": "PagePrice",
+  "thong_so": {
+    "name": {
+      "v": "24hStore"
+    },
+    "domain": {
+      "v": "24hstore.vn"
+    },
+    "prefer": {
+      "t": "tuple",
+      "v": [
+        "Giá Mua Ngay"
+      ]
+    },
+    "keep_query": {
+      "v": false
+    },
+    "only_prefer": {
+      "v": true
+    }
+  },
+  "phien_ban": "2.9.10",
+  "chot_lan_dau": "16/12/2026 18:12",
+  "luu_luc": "16/12/2026 18:12",
+  "links": [
+    "https://24hstore.vn/iphone-duo/iphone-duo-256gb-p12570",
+    "https://24hstore.vn/iphone-duo/iphone-duo-512gb-p12571",
+    "https://24hstore.vn/iphone-duo/iphone-duo-1tb-p12572",
+    "https://24hstore.vn/iphone-duo/iphone-duo-2tb-p12573",
+    "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-256gb-p12566",
+    "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-512gb-p12567",
+    "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-1tb-p12568",
+    "https://24hstore.vn/iphone-18-pro-max/iphone-18-pro-max-2tb-p12569",
+    "https://24hstore.vn/iphone-18-pro/iphone-18-pro-256gb-p12562",
+    "https://24hstore.vn/iphone-18-pro/iphone-18-pro-512gb-p12563",
+    "https://24hstore.vn/iphone-18-pro/iphone-18-pro-1tb-p12564",
+    "https://24hstore.vn/iphone-18-pro/iphone-18-pro-2tb-p12565",
+    "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-256gb-p11584",
+    "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-512gb-p11585",
+    "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-1tb-p11586",
+    "https://24hstore.vn/iphone-17-pro-max/iphone-17-pro-max-2tb-p11587",
+    "https://24hstore.vn/iphone-17-pro/iphone-17-pro-256gb-p11588",
+    "https://24hstore.vn/iphone-17-pro/iphone-17-pro-512gb-p11589",
+    "https://24hstore.vn/iphone-17-pro/iphone-17-pro-1tb-p11590",
+    "https://24hstore.vn/iphone-17/iphone-17-256gb-p11591",
+    "https://24hstore.vn/iphone-17/iphone-17-512gb-p11592"
+  ],
+  "ghi_chu": "Cấu hình đã chốt – tool bản sau sẽ dùng nguyên code trong thư mục này cho shop này. Muốn bỏ chốt: bấm 'Bỏ chốt' trong tool."
+}

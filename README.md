@@ -158,3 +158,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.14
 - Trang chặn "Bạn thao tác quá nhanh!" (Hoàng Hà) không còn bị lưu thành 1 nhóm máy: tool nhận ra, chờ 8/16/24 giây rồi quét lại trang đó (tối đa 3 lần); vẫn bị chặn thì giữ giá cũ. Xoá dữ liệu sai đã lưu.
 - Hoàng Hà quét chậm lại cho đỡ bị chặn: 1 Edge ẩn, nghỉ 2,5 giây giữa 2 trang.
+
+## Bản 2.9.15
+- Nhúng sẵn cấu hình đã chốt của 7 shop (Hoàng Phát 360, CellphoneS, Di Động Việt, Minh Tuấn, 24hStore, FPT Shop, Hoàng Hà) vào chương trình (`runtime/app/cauhinh_tich_hop`). Máy mới giải nén là quét đúng ngay, không cần thư mục "Cấu hình".
+- Thư mục "Cấu hình" cạnh exe (nếu có) vẫn được ưu tiên. "Bỏ chốt" cấu hình tích hợp ghi vào config.json (`bo_chot_tich_hop`), bấm "↺ Dùng lại cấu hình tích hợp" để bật lại.

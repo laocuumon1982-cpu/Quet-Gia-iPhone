@@ -31,3 +31,6 @@ CHỐT CẤU HÌNH SHOP (bản 2.9.6)
 - Cài đặt > tab "Chốt cấu hình shop". Quét thử, so giá với web; shop nào đúng thì bấm "Lưu cấu hình".
 - Cấu hình nằm trong thư mục "Cấu hình" cạnh QuetGiaIPhone.exe, mỗi shop 1 thư mục. Khi chép tool sang máy khác, chép kèm thư mục này.
 - Bản tool sau giải nén đè vẫn giữ thư mục này; shop đã chốt luôn quét bằng code đã chốt.
+
+CẤU HÌNH TÍCH HỢP SẴN (bản 2.9.15)
+- Cách quét đã chốt của 7 shop nằm sẵn trong tool. Chép tool sang máy khác là dùng được ngay.

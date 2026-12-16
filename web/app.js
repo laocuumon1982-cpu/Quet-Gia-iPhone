@@ -403,11 +403,12 @@ async function loadLocks() {
   $("#lockBody").innerHTML = r.hang.map(x => {
     let st, acts = "";
     if (!x.ho_tro) st = `<span class="lk-off">Chưa có bộ đọc giá riêng – chưa chốt được</span>`;
-    else if (x.chot) st = `<span class="lk-on">🔒 Đã chốt</span><span class="lk-sub">Code bản ${esc(x.phien_ban || "")} · lưu lúc ${esc(x.luu_luc || "")} · ${x.so_link_chot} link</span>`;
+    else if (x.chot) st = `<span class="lk-on">🔒 Đã chốt${x.tich_hop ? " – tích hợp sẵn trong tool" : ""}</span><span class="lk-sub">Code bản ${esc(x.phien_ban || "")} · lưu lúc ${esc(x.luu_luc || "")} · ${x.so_link_chot} link</span>`;
     else st = `<span class="lk-off">Chưa chốt – đang dùng code bản hiện tại</span>`;
     if (x.ho_tro) {
       acts = `<button class="btn ${x.chot ? "" : "green"}" data-save="${esc(x.shop)}">🔒 Lưu cấu hình</button>`;
       if (x.chot) acts += `<button class="btn" data-un="${esc(x.shop)}">🔓 Bỏ chốt</button>`;
+      if (!x.chot && x.co_tich_hop) acts += `<button class="btn" data-bi="${esc(x.shop)}">↺ Dùng lại cấu hình tích hợp</button>`;
     }
     return `<tr><td><b>${esc(x.shop)}</b><span class="lk-sub">${esc(x.domain)}</span></td><td>${st}</td><td>${x.so_link}</td><td class="acts">${acts}</td></tr>`;
   }).join("") || `<tr><td colspan="4" class="empty">Chưa có shop</td></tr>`;
@@ -420,10 +421,14 @@ async function loadLocks() {
     } catch (e) { toast(e.message, true); }
     loadLocks();
   });
+  $$("#lockBody [data-bi]").forEach(b => b.onclick = async () => {
+    try { await api("lock_use_builtin", b.dataset.bi); toast("Đã dùng lại cấu hình tích hợp cho " + b.dataset.bi); } catch (e) { toast(e.message, true); }
+    loadLocks();
+  });
   $$("#lockBody [data-un]").forEach(b => b.onclick = async () => {
     const shop = b.dataset.un;
     if (!await dialog("Bỏ chốt cấu hình", `Bỏ chốt <b>${esc(shop)}</b>? Shop này sẽ quét bằng code của bản tool hiện tại.<br>
-      Thư mục cấu hình cũ <b>không bị xoá</b>, chỉ đổi tên thành <b>_bo_chot_…</b> trong thư mục Cấu hình.`, "Bỏ chốt")) return;
+      Cấu hình cũ <b>không bị xoá</b> (cấu hình tích hợp sẵn có thể bật lại bằng nút ↺).`, "Bỏ chốt")) return;
     try { await api("lock_unlock", shop); toast("Đã bỏ chốt " + shop); } catch (e) { toast(e.message, true); }
     loadLocks();
   });

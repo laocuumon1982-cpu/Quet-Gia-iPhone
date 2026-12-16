@@ -47,7 +47,7 @@ PY
 
 echo "== Mã nguồn"
 mkdir -p "$RT/app"
-cp -r "$ROOT/app.py" "$ROOT/core" "$ROOT/web" "$ROOT/appsscript" "$RT/app/"
+cp -r "$ROOT/app.py" "$ROOT/core" "$ROOT/web" "$ROOT/appsscript" "$ROOT/cauhinh_tich_hop" "$RT/app/"
 cp "$ROOT/launcher/icon.ico" "$RT/app/icon.ico"
 find "$RT/app" -name "__pycache__" -type d -prune -exec rm -rf {} +
 

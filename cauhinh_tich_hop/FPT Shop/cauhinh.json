@@ -1,0 +1,54 @@
+{
+  "shop": "FPT Shop",
+  "ten_bo_doc": "FPT Shop",
+  "domain": "fptshop.com.vn",
+  "lop": "PagePrice",
+  "thong_so": {
+    "name": {
+      "v": "FPT Shop"
+    },
+    "domain": {
+      "v": "fptshop.com.vn"
+    },
+    "prefer": {
+      "t": "tuple",
+      "v": []
+    },
+    "keep_query": {
+      "v": true
+    },
+    "browser_label": {
+      "v": "~Hoặc"
+    },
+    "only_prefer": {
+      "v": false
+    }
+  },
+  "phien_ban": "2.9.12",
+  "chot_lan_dau": "16/12/2026 18:59",
+  "luu_luc": "16/12/2026 18:59",
+  "links": [
+    "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930751",
+    "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930753",
+    "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930755",
+    "https://fptshop.com.vn/dien-thoai/iphone-duo?sku=00930757",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930830",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930834",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930838",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro-max?sku=00930842",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00930910",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00930914",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00930918",
+    "https://fptshop.com.vn/dien-thoai/iphone-18-pro?sku=00932222",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-256gb?sku=00921799",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-512gb?sku=00921803",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-1tb?sku=00921807",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-max-2tb?sku=00921956",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-256gb?sku=00921741",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-512gb?sku=00921745",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-pro-1tb?sku=00921749",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-256gb?sku=00921653",
+    "https://fptshop.com.vn/dien-thoai/iphone-17-512gb?sku=00921658"
+  ],
+  "ghi_chu": "Cấu hình đã chốt – tool bản sau sẽ dùng nguyên code trong thư mục này cho shop này. Muốn bỏ chốt: bấm 'Bỏ chốt' trong tool."
+}
