@@ -456,7 +456,7 @@ class Generic:
 
 
 PARSERS = [CellphoneS(), DiDongViet(), MinhTuan(),
-           PagePrice("24hStore", "24hstore.vn", prefer=("Giá DEAL Sốc", "Giá Mua Ngay")),
+           PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay", "Giá DEAL Sốc")),
            PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True),
            PagePrice("Hoàng Hà Mobile", "hoanghamobile.com")]
 GENERIC = Generic()
