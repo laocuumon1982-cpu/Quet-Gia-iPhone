@@ -187,7 +187,7 @@ function renderCompare() {
       `<th class="shop${sh.doi_thu === MY_SHOP ? " mine" : ""}" colspan="${Math.max(1, sh.colors.length)}">${sh.doi_thu === MY_SHOP ? "★ " : ""}${esc(sh.doi_thu)}</th>`).join("") +
       (m.shops.length > 1 ? `<th class="best" rowspan="2">RẺ NHẤT</th>` : "") + `</tr>`;
     const h2 = `<tr>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) =>
-      `<th class="${k === 0 ? "sep" : ""}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
+      `<th class="${k === 0 ? "sep" : ""}${sh.doi_thu === MY_SHOP ? " mine" : ""}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
     const body = m.caps.map(cap => {
       const best = m.best[cap];
       return `<tr><td>${esc(cap)}</td>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) => {
@@ -205,8 +205,27 @@ function renderCompare() {
       <div class="hscroll"><table class="gtab">${h1}${h2}${body}</table></div></div>`;
   }).join("");
   bindCells();
+  stickMine();
   $$("#ggrid .gh .btn").forEach(b => b.onclick = () => copyGroups([gData.compare[+b.dataset.m].model], true));
 }
+
+/* Cố định cột shop của mình (★ Hoàng Phát 360) cạnh cột Dung lượng khi kéo ngang */
+function stickMine() {
+  requestAnimationFrame(() => $$("#ggrid .gtab").forEach(tb => {
+    const cells = [...tb.querySelectorAll("td.mine, th.mine")];
+    if (!cells.length) return;
+    cells.forEach(c => { c.classList.remove("stk", "stk-end"); c.style.left = ""; });
+    const z = parseFloat($("#ggrid").style.zoom) || 1, t0 = tb.getBoundingClientRect().left;
+    const pos = cells.map(c => { const r = c.getBoundingClientRect(); return [(r.left - t0) / z, (r.right - t0) / z]; });
+    const maxR = Math.max(...pos.map(p => p[1]));
+    cells.forEach((c, i) => {
+      c.classList.add("stk");
+      c.style.left = pos[i][0] + "px";
+      c.classList.toggle("stk-end", pos[i][1] >= maxR - 1);
+    });
+  }));
+}
+window.addEventListener("resize", () => { if ($("#ggrid .mine")) stickMine(); });
 
 function bindScroll() {
   $$("#ggrid .hscroll").forEach(sc => {
@@ -263,6 +282,7 @@ let zoom = 1;
 function setZoom(z, save = true) {
   zoom = Math.max(0.5, Math.min(1.6, Math.round(z * 10) / 10));
   $("#ggrid").style.zoom = zoom;
+  if (typeof stickMine === "function" && $("#ggrid .mine")) stickMine();
   $("#zLbl").textContent = Math.round(zoom * 100) + "%";
   if (save) api("save_settings", { zoom }).catch(() => {});
 }

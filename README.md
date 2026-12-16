@@ -169,3 +169,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.16
 - Copy dán vào Excel: giá giữ đúng "61.990" (ô dạng chữ). Trước đây Excel (định dạng số kiểu Mỹ) hiểu "61.990" là số thập phân 61,99 nên mất số 0 cuối.
+
+## Bản 2.9.17
+- Bảng so sánh: cột ★ Hoàng Phát 360 cố định cạnh cột Dung lượng khi kéo thanh trượt ngang (có bóng mờ ngăn cách), đúng cả khi phóng to / thu nhỏ.
