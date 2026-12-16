@@ -95,3 +95,11 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Trong bảng so sánh, cột Hoàng Phát 360 có tiêu đề xanh dương ★ và nền xanh nhạt.
 - Bảng nhiều shop có **thanh kéo ngang** ngay dưới tiêu đề. Cũng có thể kéo bằng chuột trên bảng, hoặc giữ Shift rồi lăn chuột. Cột "Dung lượng" luôn đứng yên khi kéo.
 - FPT Shop, Hoàng Hà: lấy giá bán chính là số tiền chữ to nhất trên trang. Bản trước có lúc lấy nhầm giá 256GB ở danh sách dung lượng.
+
+## Bản 2.9: quét nhanh hơn
+- **Các shop quét song song**: mỗi shop có luồng riêng. 3 shop phải bấm màu (24hStore, FPT, Hoàng Hà) mỗi shop có 2 Edge ẩn chạy cùng lúc; sửa số này trong Cài đặt.
+- Trong cùng một shop vẫn quét lần lượt, nghỉ 0,3 giây giữa 2 trang (bản cũ 0,8 giây) để không bị web chặn.
+- Dùng lại kết nối (keep-alive). Lỗi tạm thời (429/503, mất mạng) thì tự thử lại một lần.
+- Edge ẩn chặn ảnh, font, video, quảng cáo, thống kê và chat. Sau khi bấm màu, tool đọc giá ngay khi giá đứng yên thay vì chờ cố định 1,3 giây.
+- Hoàng Phát 360: mỗi sản phẩm chỉ tải dữ liệu một lần, dùng chung cho mọi màu.
+- Nhật ký ghi tổng thời gian mỗi lần quét.

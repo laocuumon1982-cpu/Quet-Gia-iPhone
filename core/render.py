@@ -100,6 +100,20 @@ _PRICE_JS = r"""(label) => {
 _PRICE_READY_JS = r"""() => /\d{1,3}(?:[.,]\d{3}){2,}\s*(?:đ|₫)/.test(document.body ? document.body.innerText : '')"""
 
 
+# Chặn những thứ không cần để đọc giá: ảnh, video, font, quảng cáo/thống kê, chat -> trang tải nhanh hơn nhiều
+_BLOCK_HOSTS = ("google-analytics", "googletagmanager", "doubleclick", "googlesyndication", "facebook", "fbcdn",
+                "tiktok", "zalo", "hotjar", "clarity.ms", "criteo", "adservice", "youtube", "ytimg", "subiz",
+                "onesignal", "chatbot", "messenger", "tawk", "insider", "moengage", "smartlook", "mouseflow",
+                "cdn.jsdelivr.net/npm/@sentry", "sentry", "newrelic", "accesstrade", "adsrv", "yandex")
+
+
+def _route(r):
+    req = r.request
+    if req.resource_type in ("image", "media", "font") or any(h in req.url for h in _BLOCK_HOSTS):
+        return r.abort()
+    return r.continue_()
+
+
 class EdgeRenderer:
     def __init__(self, log=print):
         self.log = log
@@ -123,8 +137,7 @@ class EdgeRenderer:
             raise RuntimeError(f"Không mở được Edge/Chrome: {last}")
         self._ctx = self._browser.new_context(locale="vi-VN", viewport={"width": 1366, "height": 900},
                                               geolocation=None, permissions=[])
-        self._ctx.route("**/*", lambda r: r.abort() if r.request.resource_type in ("image", "media", "font")
-                        else r.continue_())
+        self._ctx.route("**/*", _route)
 
     def _ensure(self):
         if self.failed:
@@ -143,7 +156,7 @@ class EdgeRenderer:
             page.wait_for_function(_PRICE_READY_JS, timeout=15000)
         except Exception:                   # noqa: BLE001
             pass
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(250)
         return page
 
     def get_html(self, url, timeout=30):
@@ -166,20 +179,39 @@ class EdgeRenderer:
                 out = []
                 for i, name in enumerate(colors):
                     try:
-                        page.evaluate(_MARK_JS, [w.lower() for w in words])   # đánh dấu lại (trang có thể vẽ lại)
+                        if i:
+                            page.evaluate(_MARK_JS, [w.lower() for w in words])   # đánh dấu lại (trang có thể vẽ lại)
+                        before_url = page.url
+                        prev = page.evaluate(_PRICE_JS, label) if i else None
                         page.evaluate(_CLICK_JS, i)
-                        try:
-                            page.wait_for_load_state("domcontentloaded", timeout=8000)
-                        except Exception:   # noqa: BLE001
-                            pass
-                        page.wait_for_timeout(1300)
-                        p = page.evaluate(_PRICE_JS, label)
+                        p = self._stable_price(page, label, before_url, prev)
                     except Exception:       # noqa: BLE001
                         p = None
                     out.append((name, int("".join(ch for ch in p if ch.isdigit())) if p else None))
                 return html, out
             finally:
                 page.close()
+
+    @staticmethod
+    def _stable_price(page, label, before_url, prev=None, max_ms=2500, same_ms=1200):
+        """Đọc giá ngay khi ổn định: 2 lần đọc liên tiếp (cách 200ms) giống nhau -> lấy, tối đa ~2.5 giây.
+        Nếu giá vẫn bằng giá màu trước thì chờ thêm (tới ~1.2 giây) phòng trang cập nhật giá chậm."""
+        page.wait_for_timeout(250)
+        if page.url != before_url:                 # bấm màu làm đổi trang (vd FPT đổi ?sku=)
+            try:
+                page.wait_for_load_state("domcontentloaded", timeout=8000)
+                page.wait_for_function(_PRICE_READY_JS, timeout=8000)
+            except Exception:                      # noqa: BLE001
+                pass
+        last, waited = page.evaluate(_PRICE_JS, label), 250
+        while waited < max_ms:
+            page.wait_for_timeout(200)
+            waited += 200
+            cur = page.evaluate(_PRICE_JS, label)
+            if cur and cur == last and (cur != prev or waited >= same_ms):
+                return cur
+            last = cur
+        return last
 
     def close(self):
         for o in (self._ctx, self._browser):

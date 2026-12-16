@@ -368,6 +368,7 @@ async function loadSettings() {
   sw("#sAuto", cfg.auto_bat);
   $("#sAutoMin").value = cfg.auto_phut || 30;
   $("#sDelay").value = cfg.delay_seconds;
+  $("#sBw").value = cfg.luong_trinh_duyet || 2;
   $("#sOrder").value = (cfg.thu_tu_model || []).join(", ");
   $("#sColors").value = (cfg.thu_tu_mau || []).join(", ");
   const mo = (cfg.thu_tu_model || []).map(x => x.toLowerCase());
@@ -389,6 +390,7 @@ $("#bSave").onclick = async () => {
     auto_sync_after_scan: sw("#sAutoSync"), tu_tim_dung_luong: sw("#sFollow"), dark: sw("#sDark"),
     auto_bat: sw("#sAuto"), auto_phut: Math.max(1, parseInt($("#sAutoMin").value) || 30),
     delay_seconds: Math.max(0, parseFloat(String($("#sDelay").value).replace(",", ".")) || 0),
+    luong_trinh_duyet: Math.max(1, Math.min(4, parseInt($("#sBw").value) || 2)),
     thu_tu_model: $("#sOrder").value.split(",").map(s => s.trim()).filter(Boolean),
     thu_tu_mau: $("#sColors").value.split(",").map(s => s.trim()).filter(Boolean),
     thu_tu_mau_model: Object.fromEntries($("#sModelColors").value.split("\n").map(l => {

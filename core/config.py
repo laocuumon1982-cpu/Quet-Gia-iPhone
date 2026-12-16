@@ -9,7 +9,8 @@ DEFAULTS = {
     "sheet_tab": "GIA_DOI_THU",      # Tab nhận dữ liệu trong Google Sheet
     "auto_time": "06:30",            # Giờ quét tự động mỗi ngày
     "auto_sync_after_scan": True,    # Quét xong tự gửi lên Google Sheet
-    "delay_seconds": 0.8,            # Nghỉ giữa 2 lần tải trang
+    "delay_seconds": 0.3,            # Nghỉ giữa 2 trang của CÙNG 1 shop (các shop chạy song song)
+    "luong_trinh_duyet": 2,          # Số Edge ẩn chạy cùng lúc cho mỗi shop cần bấm màu (24hStore, FPT, Hoàng Hà)
     "timeout_seconds": 25,
     "thu_tu_model": ["Duo", "18 Pro Max", "18 Pro", "17 Pro Max", "17 Pro", "17"],
     "don_vi_copy": "nghin",          # "nghin" = 41.490 (giống bảng SO GIÁ) | "dong" = 41.490.000
@@ -39,6 +40,8 @@ def load() -> dict:
             pass
     else:
         save(cfg)
+    if float(cfg.get("delay_seconds", 0.3)) >= 0.8:        # bản cũ để 0.8s – giờ quét song song nên 0.3s là đủ
+        cfg["delay_seconds"] = 0.3
     # bổ sung tên "Xanh Đen" (Minh Tuấn gọi Xanh Đậm của 17 Pro Max) cho config cũ
     mc = cfg.get("thu_tu_mau_model") or {}
     for k, v in list(mc.items()):
