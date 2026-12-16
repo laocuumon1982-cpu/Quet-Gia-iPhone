@@ -162,3 +162,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.15
 - Nhúng sẵn cấu hình đã chốt của 7 shop (Hoàng Phát 360, CellphoneS, Di Động Việt, Minh Tuấn, 24hStore, FPT Shop, Hoàng Hà) vào chương trình (`runtime/app/cauhinh_tich_hop`). Máy mới giải nén là quét đúng ngay, không cần thư mục "Cấu hình".
 - Thư mục "Cấu hình" cạnh exe (nếu có) vẫn được ưu tiên. "Bỏ chốt" cấu hình tích hợp ghi vào config.json (`bo_chot_tich_hop`), bấm "↺ Dùng lại cấu hình tích hợp" để bật lại.
+
+## Bản Google Apps Script (appsscript/QuetGia_Sheet.gs)
+- Chạy ngay trong Google Sheet (menu "💲 Quét giá"): quét, tự quét 15/30/60 phút, tab LINK / CAI_DAT / BANG_GIA / GIA / LICH_SU.
+- Cùng cách đọc giá đã chốt với tool PC cho Hoàng Phát 360, CellphoneS, Di Động Việt, Minh Tuấn. 24hStore, FPT, Hoàng Hà: 1 "Giá chung" mỗi dung lượng (Apps Script không bấm được nút màu).
