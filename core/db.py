@@ -46,18 +46,16 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
+LINKS_VERSION = 3
 DEFAULT_LINKS = [
-    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-duo.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-2tb.html"),
-    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-18.html?mobile_iphone_filter=pro-max"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max-512gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max-2tb.html"),
-    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-18.html?mobile_iphone_filter=pro"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-512gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-1tb.html"),
@@ -67,10 +65,8 @@ DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-max-2tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro.html"),
-    ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-512gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-pro-1tb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-17-256gb.html"),
-    ("CellphoneS", "https://cellphones.com.vn/iphone-17-512gb.html"),
 ]
 
 
@@ -89,8 +85,16 @@ class DB:
         cols = [r[1] for r in self.con.execute("PRAGMA table_info(prices)")]
         if "vi_tri" not in cols:  # nâng cấp DB cũ
             self.con.execute("ALTER TABLE prices ADD COLUMN vi_tri INTEGER DEFAULT 0")
-        if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0:
+        self.con.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+        ver = self.con.execute("SELECT v FROM meta WHERE k='links_version'").fetchone()
+        if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0 or not ver or int(ver[0]) < LINKS_VERSION:
+            # Cập nhật danh sách link CellphoneS mặc định (giữ link đối thủ khác bạn đã thêm)
+            self.con.execute("DELETE FROM links WHERE url LIKE '%cellphones.com.vn%'")
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
+            self.con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES('links_version',?)", (str(LINKS_VERSION),))
+            # Dọn dữ liệu sai của bản cũ (đọc nhầm bảng mô tả: "màu" là tên máy/dung lượng)
+            self.con.execute("DELETE FROM prices WHERE mau LIKE 'iphone%' OR mau GLOB '*[0-9]GB*' "
+                             "OR mau GLOB '*[0-9]TB*' OR mau GLOB '*[0-9] GB*' OR mau GLOB '*[0-9] TB*'")
         self.con.commit()
 
     def _backup(self):
@@ -182,6 +186,9 @@ class DB:
         LEFT JOIN ranked b ON b.doi_thu=a.doi_thu AND b.model=a.model AND b.dung_luong=a.dung_luong
              AND b.mau=a.mau AND b.rn=2
         WHERE a.rn=1
+          -- chỉ giữ màu có trong lần quét mới nhất của trang đó (màu cũ/sai không còn trên web thì ẩn)
+          AND a.scan_id = (SELECT MAX(p3.scan_id) FROM prices p3 WHERE p3.doi_thu=a.doi_thu
+                           AND p3.model=a.model AND p3.dung_luong=a.dung_luong)
         """
         rows = [dict(r) for r in self.con.execute(q)]
         rows.sort(key=lambda r: sort_key(r, order))

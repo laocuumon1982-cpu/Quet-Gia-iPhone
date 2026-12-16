@@ -9,3 +9,10 @@ backup/
 quetgia.log
 icon.ico
 icon.ico
+launcher/*.exe
+launcher/*.o
+launcher/icon.ico
+out/
+bin/
+ui_profile/
+Xuat/

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quét Giá iPhone</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="side" id="side">
+  <div class="brand">
+    <div class="logo q">₫</div>
+    <div class="hide-mini"><b>QUÉT GIÁ iPHONE</b><small id="ver">by Duy Anh</small></div>
+    <span class="fold" id="fold" title="Thu gọn / mở rộng">«</span>
+  </div>
+  <div class="menu-l hide-mini">BẢNG GIÁ</div>
+  <div class="nav on" data-p="groups"><span class="ic">▦</span><span class="hide-mini">Bảng giá theo nhóm</span><span class="led sm ok hide-mini"><i></i></span></div>
+  <div class="nav" data-p="list"><span class="ic">☰</span><span class="hide-mini">Danh sách giá</span><span class="led sm ok hide-mini"><i></i></span></div>
+  <div class="nav" data-p="changes"><span class="ic">⇅</span><span class="hide-mini">Thay đổi giá</span><span class="badge hide-mini" id="bd-chg" hidden></span><span class="led sm ok hide-mini"><i></i></span></div>
+  <div class="menu-l hide-mini">NGUỒN</div>
+  <div class="nav" data-p="links"><span class="ic">🔗</span><span class="hide-mini">Link đối thủ</span><span class="badge o hide-mini" id="bd-links" hidden></span><span class="led sm ok hide-mini"><i></i></span></div>
+  <div class="menu-l hide-mini">KHÁC</div>
+  <div class="nav" data-p="log"><span class="ic">▤</span><span class="hide-mini">Nhật ký</span><span class="badge hide-mini" id="bd-err" hidden></span><span class="led sm ok hide-mini"><i></i></span></div>
+  <div class="nav" data-p="settings"><span class="ic">⚙</span><span class="hide-mini">Cài đặt</span><span class="led sm ok hide-mini"><i></i></span></div>
+
+  <div class="raised alert hide-mini" id="alert"><span class="led big ok" id="aled"><i></i></span>
+    <div><b id="a1">Sẵn sàng</b><small id="a2">Bấm ▶ Quét ngay để lấy giá mới</small></div></div>
+  <div class="grow"></div>
+  <div class="panel hide-mini">
+    <h4>LẦN QUÉT GẦN NHẤT</h4>
+    <div class="legend"><span><i style="color:#16a34a;background:#16a34a"></i>Còn hàng</span><span><i style="color:#e0262a;background:#e0262a"></i>Hết / liên hệ</span></div>
+    <div id="lastInfo" style="font-size:12.5px;font-weight:650;line-height:1.5">Chưa quét</div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div><h1 id="title">Bảng giá theo nhóm</h1><div class="sub" id="sub">Giá đối thủ theo dung lượng + màu</div></div>
+    <div class="acts">
+      <div class="autobox raised" id="autoBox" title="Tự quét lặp lại khi tool đang mở">
+        <span class="sw" id="autoSw"></span>
+        <span class="al">Tự quét mỗi</span>
+        <select id="autoMin">
+          <option value="5">5 phút</option><option value="10">10 phút</option><option value="15">15 phút</option>
+          <option value="30">30 phút</option><option value="60">1 giờ</option><option value="120">2 giờ</option>
+          <option value="180">3 giờ</option><option value="360">6 giờ</option><option value="720">12 giờ</option>
+          <option value="custom">Tự nhập…</option>
+        </select>
+        <b class="cd" id="autoCd">TẮT</b>
+      </div>
+      <button class="btn" id="bSync" title="Gửi bảng giá mới nhất lên Google Sheet">⇪ Gửi Google Sheet</button>
+      <button class="btn" id="bStop" disabled>■ Dừng</button>
+      <button class="btn red shine" id="bScan">▶ Quét ngay</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat" style="--c:#2f7fa3"><div class="l">TỔNG GIÁ</div><div class="n" id="sTotal">0</div><div class="sq">₫</div></div>
+    <div class="stat" style="--c:#16a34a"><div class="l">CÒN HÀNG</div><div class="n" id="sOk">0</div><div class="sq">✓</div></div>
+    <div class="stat" style="--c:#e0262a"><div class="l">HẾT / LIÊN HỆ</div><div class="n" id="sOut">0</div><div class="sq">!</div></div>
+    <div class="stat" style="--c:#ea580c"><div class="l">ĐỔI GIÁ (TĂNG / GIẢM)</div><div class="n" id="sChg">0 / 0</div><div class="sq">⇅</div></div>
+  </div>
+
+  <!-- ============ BẢNG NHÓM ============ -->
+  <section class="page on" id="p-groups">
+    <div class="toolbar">
+      <label>Đối thủ</label><select id="gDoiThu"></select>
+      <label style="margin-left:8px">Copy giá</label>
+      <div class="seg sm" id="unitSeg"><div data-u="nghin">41.490</div><div data-u="dong">41.490.000</div></div>
+      <div class="legend2"><span><i style="background:#fff;border-color:#e0262a"></i><b style="color:#e0262a">Đỏ</b> = hết hàng / giá liên hệ (giữ giá gần nhất)</span>
+        <span><i style="background:#fde3e3"></i>tăng</span><span><i style="background:#dcf3e3"></i>giảm</span></div>
+      <span class="sp"></span>
+      <button class="btn" id="bCsv">⤓ Xuất Excel</button>
+      <button class="btn red" id="bCopyAll">📋 Copy tất cả nhóm</button>
+    </div>
+    <div class="gwrap"><div class="ggrid" id="ggrid"></div></div>
+  </section>
+
+  <!-- ============ DANH SÁCH ============ -->
+  <section class="page" id="p-list">
+    <div class="toolbar"><input id="lFind" placeholder="Tìm: 17 pro max 512 bạc…" style="width:320px">
+      <span class="sp"></span><span class="hint" id="lCount"></span></div>
+    <div class="tablewrap"><table><thead><tr><th>ĐỐI THỦ</th><th>MODEL</th><th>DUNG LƯỢNG</th><th>MÀU</th>
+      <th class="num">GIÁ</th><th class="num">GIÁ TRƯỚC</th><th class="num">CHÊNH</th><th>TRẠNG THÁI</th><th>CẬP NHẬT</th></tr></thead>
+      <tbody id="lBody"></tbody></table></div>
+  </section>
+
+  <!-- ============ THAY ĐỔI ============ -->
+  <section class="page" id="p-changes">
+    <div class="toolbar"><label>Trong</label>
+      <div class="seg sm" id="daySeg"><div data-d="1">1 ngày</div><div data-d="3">3 ngày</div><div data-d="7">7 ngày</div><div data-d="30">30 ngày</div><div data-d="90">90 ngày</div></div></div>
+    <div class="tablewrap"><table><thead><tr><th>THỜI GIAN</th><th>ĐỐI THỦ</th><th>MODEL</th><th>DUNG LƯỢNG</th><th>MÀU</th>
+      <th class="num">GIÁ CŨ</th><th class="num">GIÁ MỚI</th><th>TRẠNG THÁI</th></tr></thead><tbody id="cBody"></tbody></table></div>
+  </section>
+
+  <!-- ============ LINK ============ -->
+  <section class="page" id="p-links">
+    <div class="sec" style="margin-top:12px">
+      <h4>Thêm link</h4>
+      <div class="d">Dán 1 hoặc nhiều link (mỗi dòng 1 link): trang sản phẩm từng dung lượng, hoặc trang danh mục. Web đang đọc được: <b id="supported"></b></div>
+      <textarea class="ta" id="newLinks" placeholder="https://cellphones.com.vn/iphone-18-pro-max.html&#10;https://cellphones.com.vn/iphone-18-pro-max-512gb.html"></textarea>
+      <div class="row-acts"><span class="hint">Link trùng sẽ tự bỏ qua.</span><button class="btn red" id="bAddLinks">+ Thêm link</button></div>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th style="width:70px">BẬT</th><th>ĐỐI THỦ</th><th>LINK</th><th>ĐỌC ĐƯỢC</th><th style="width:150px"></th></tr></thead>
+      <tbody id="kBody"></tbody></table></div>
+  </section>
+
+  <!-- ============ NHẬT KÝ ============ -->
+  <section class="page" id="p-log">
+    <div class="sec" style="margin-top:12px" id="errBox" hidden><h4>Link lỗi lần quét gần nhất</h4><div id="errList"></div></div>
+    <div class="logl">NHẬT KÝ QUÉT</div>
+    <div class="crt" style="flex:1;display:flex"><div class="log" id="logBig" style="height:auto;flex:1"></div></div>
+  </section>
+
+  <!-- ============ CÀI ĐẶT ============ -->
+  <section class="page" id="p-settings">
+    <div class="sets">
+      <div class="sec"><h4>Google Sheet</h4>
+        <div class="d">Tool gửi bảng giá vào 1 tab trong Google Sheet qua Web App Apps Script – không cần đăng nhập Google trên máy.</div>
+        <div class="fr"><label>URL Web App (Apps Script)</label><input id="sWa" placeholder="https://script.google.com/macros/s/…/exec"></div>
+        <div class="fr"><label>Tên tab nhận dữ liệu</label><input id="sTab" style="max-width:240px;flex:none"></div>
+        <label class="ck"><span class="sw" id="sAutoSync"></span> Quét xong tự gửi lên Google Sheet</label>
+        <div class="row-acts"><button class="btn" id="bGsCopy">📋 Copy code Apps Script</button><button class="btn" id="bGsHelp">Hướng dẫn tạo Web App</button>
+          <button class="btn" id="bGsTest">Gửi thử ngay</button></div>
+      </div>
+      <div class="sec"><h4>Quét tự động mỗi ngày</h4>
+        <div class="d">Dùng Lịch Windows (Task Scheduler): tới giờ tool tự quét + gửi Sheet, kể cả khi tool đang tắt (máy phải đang bật).</div>
+        <div class="fr"><label>Giờ quét</label><input id="sTime" type="time" style="width:130px">
+          <button class="btn green" id="bTaskOn">Bật lịch quét</button><button class="btn" id="bTaskOff">Tắt lịch</button><b id="taskSt"></b></div>
+      </div>
+      <div class="sec"><h4>Cách quét</h4>
+        <div class="fr"><label>Tự quét lặp lại (khi tool đang mở)</label><span class="sw" id="sAuto"></span>
+          <span style="margin-left:6px">mỗi</span><input id="sAutoMin" type="number" min="1" max="1440" style="width:90px;flex:none"><span>phút</span></div>
+        <label class="ck"><span class="sw" id="sFollow"></span> Từ 1 link tự tìm thêm các dung lượng khác của máy đó</label>
+        <div class="fr"><label>Nghỉ giữa 2 trang (giây)</label><input id="sDelay" style="max-width:90px;flex:none"></div>
+        <div class="fr"><label>Thứ tự model (cách nhau dấu phẩy)</label><input id="sOrder"></div>
+      </div>
+      <div class="sec"><h4>Giao diện &amp; dữ liệu</h4>
+        <label class="ck"><span class="sw" id="sDark"></span> Giao diện tối</label>
+        <div class="row-acts"><button class="btn" id="bOpenDir">📂 Mở thư mục dữ liệu (data.db, config.json)</button></div>
+      </div>
+      <div class="savebar" id="saveBar"><b>Thay đổi chưa lưu</b><span class="dirty">●</span><span class="sp" style="flex:1"></span>
+        <button class="btn red" id="bSave">💾 Lưu cài đặt</button></div>
+    </div>
+  </section>
+
+  <div class="logl" id="miniLogL">NHẬT KÝ</div>
+  <div class="crt" id="miniLog"><div class="log" id="log"></div></div>
+  <div class="foot"><span id="status">Sẵn sàng</span><div class="fb"><div id="fbar"></div></div></div>
+</main>
+<div class="toast" id="toast"></div>
+<div class="overlay" id="ov" hidden><div class="dlg"><h3 id="dlgT"></h3><div class="body" id="dlgB"></div>
+  <div class="btns"><span class="left"></span><button class="btn" id="dlgNo">Đóng</button><button class="btn red" id="dlgOk" hidden>OK</button></div></div></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -13,6 +13,11 @@ DEFAULTS = {
     "timeout_seconds": 25,
     "thu_tu_model": ["Duo", "18 Pro Max", "18 Pro", "17 Pro Max", "17 Pro", "17"],
     "don_vi_copy": "nghin",          # "nghin" = 41.490 (giống bảng SO GIÁ) | "dong" = 41.490.000
+    "che_do_tai": "nhanh",           # nhanh = tải HTML trực tiếp | auto = thiếu giá thì thử trình duyệt ẩn (cần Playwright)
+    "tu_tim_dung_luong": True,       # từ 1 link tự tìm thêm các dung lượng khác của máy đó
+    "auto_bat": False,               # Tự quét lặp lại khi tool đang mở
+    "auto_phut": 30,                 # … mỗi bao nhiêu phút
+    "dark": False,
 }
 
 

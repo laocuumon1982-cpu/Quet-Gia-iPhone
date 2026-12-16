@@ -1,0 +1,313 @@
+"""Phần xử lý cho giao diện web: mọi hàm public của Api được gọi từ JavaScript."""
+import csv
+import logging
+import os
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
+from datetime import datetime
+
+from . import APP_NAME, APP_VERSION
+from . import config as config_mod
+from .clipboard import set_clipboard, table_to_html, table_to_text
+from .db import DB, now
+from .groups import build_groups, group_to_cells
+from .parsers import PARSERS, competitor_name, parser_for
+from .paths import app_dir, data_path
+from .scanner import run_scan
+from .sheet_sync import sync
+
+TASK_NAME = "QuetGiaIPhone_HangNgay"
+IS_WIN = os.name == "nt"
+NOWIN = 0x08000000 if IS_WIN else 0
+
+
+CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def resource(*parts):
+    """File đi kèm chương trình (web/, appsscript/, icon) – nằm cạnh mã nguồn, không phải thư mục dữ liệu."""
+    base = getattr(sys, "_MEIPASS", CODE_DIR)
+    return os.path.join(base, *parts)
+
+
+class Engine:
+    def __init__(self):
+        self.cfg = config_mod.load()
+        self.db = DB()
+        self.lock = threading.Lock()
+        self.running = False
+        self.stop_req = False
+        self.logs = []                    # [(n, "HH:MM:SS  text")]
+        self.n = 0
+        self.prog = {"i": 0, "n": 0, "url": ""}
+        self.last_msg = ""
+        self.next_auto = 0.0              # thời điểm (epoch) lần tự quét tiếp theo
+        self.last_ping = time.time()
+
+    # ---- tự quét mỗi N phút (khi tool đang mở)
+    def schedule_next(self, from_now=True):
+        if self.cfg.get("auto_bat") and int(self.cfg.get("auto_phut") or 0) > 0:
+            self.next_auto = time.time() + int(self.cfg["auto_phut"]) * 60
+        else:
+            self.next_auto = 0.0
+
+    def start_auto_loop(self):
+        self.schedule_next()
+
+        def loop():
+            while True:
+                time.sleep(5)
+                try:
+                    if self.next_auto and not self.running and time.time() >= self.next_auto:
+                        self.log(f"⏱ Tự quét (mỗi {self.cfg.get('auto_phut')} phút)")
+                        self.scan()
+                except Exception as ex:   # noqa: BLE001
+                    logging.info(f"auto loop: {ex}")
+        threading.Thread(target=loop, daemon=True).start()
+
+    def log(self, msg):
+        with self.lock:
+            self.n += 1
+            self.logs.append((self.n, f"{datetime.now():%H:%M:%S}  {msg}"))
+            self.logs = self.logs[-800:]
+        logging.info(msg)
+
+    def scan(self, sync_after=None):
+        if self.running:
+            return False
+        self.running, self.stop_req = True, False
+        self.prog = {"i": 0, "n": 0, "url": ""}
+        cfg = dict(self.cfg)
+
+        def work():
+            try:
+                self.log("=== Bắt đầu quét ===")
+                sid, n, e = run_scan(self.db, cfg, log=self.log, stop_flag=lambda: self.stop_req,
+                                     progress=lambda i, t, u: self.prog.update(i=i, n=t, url=u))
+                self.last_msg = f"Đã quét {n} giá, {e} lỗi"
+                do_sync = cfg.get("auto_sync_after_scan") if sync_after is None else sync_after
+                if do_sync and cfg.get("sheet_webapp_url"):
+                    ok, msg = sync(self.db, cfg, sid)
+                    self.log(("Gửi Google Sheet: " if ok else "Gửi Google Sheet LỖI: ") + msg)
+            except Exception as ex:           # noqa: BLE001
+                self.log(f"LỖI: {ex}")
+                self.last_msg = f"Lỗi: {ex}"
+            finally:
+                self.running = False
+                self.schedule_next()
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+
+def _row_out(r):
+    return {k: r.get(k) for k in ("doi_thu", "model", "dung_luong", "mau", "gia", "gia_truoc",
+                                  "gia_gan_nhat", "trang_thai", "thoi_gian", "url")}
+
+
+class Api:
+    def __init__(self, eng: Engine):
+        self.e = eng
+
+    # ---------------- trạng thái
+    def info(self):
+        return {"name": APP_NAME, "version": APP_VERSION, "is_win": IS_WIN,
+                "parsers": [p.name for p in PARSERS], "dark": bool(self.e.cfg.get("dark"))}
+
+    def state(self, since=0):
+        e = self.e
+        with e.lock:
+            logs = [t for n, t in e.logs if n > since]
+            last_n = e.n
+        last = e.db.last_scan()
+        rows = e.db.latest_table(e.cfg.get("thu_tu_model"))
+        st = {"total": len(rows), "ok": 0, "out": 0, "up": 0, "down": 0}
+        for r in rows:
+            if r["trang_thai"] == "Còn hàng":
+                st["ok"] += 1
+            else:
+                st["out"] += 1
+            if r["gia"] and r["gia_truoc"] and r["gia"] != r["gia_truoc"]:
+                st["up" if r["gia"] > r["gia_truoc"] else "down"] += 1
+        e.last_ping = time.time()
+        left = int(e.next_auto - time.time()) if e.next_auto else -1
+        return {"running": e.running, "prog": e.prog, "logs": logs, "log_n": last_n, "last": last,
+                "msg": e.last_msg, "stats": st,
+                "auto": {"on": bool(e.cfg.get("auto_bat")), "phut": int(e.cfg.get("auto_phut") or 0),
+                         "left": max(left, 0) if left >= 0 else -1}}
+
+    def set_auto(self, on, phut):
+        phut = max(1, min(1440, int(phut or 30)))
+        self.e.cfg["auto_bat"] = bool(on)
+        self.e.cfg["auto_phut"] = phut
+        config_mod.save(self.e.cfg)
+        self.e.schedule_next()
+        self.e.log(f"Tự quét: {'BẬT – mỗi ' + str(phut) + ' phút' if on else 'TẮT'}")
+        return True
+
+    # ---------------- dữ liệu
+    def groups(self, doi_thu=""):
+        rows = self.e.db.latest_table(self.e.cfg.get("thu_tu_model"))
+        names = sorted({r["doi_thu"] for r in rows})
+        gs = build_groups(rows, doi_thu or None)
+        out = []
+        for g in gs:
+            out.append({"model": g["model"], "doi_thu": g["doi_thu"], "colors": g["colors"],
+                        "caps": [{"cap": c["cap"], "cells": {m: _row_out(r) for m, r in c["cells"].items()}}
+                                 for c in g["caps"]]})
+        return {"competitors": names, "groups": out}
+
+    def table(self):
+        return [_row_out(r) for r in self.e.db.latest_table(self.e.cfg.get("thu_tu_model"))]
+
+    def changes(self, days=7):
+        return self.e.db.changes(int(days or 7))
+
+    def history(self, doi_thu, model, cap, mau):
+        return self.e.db.history(doi_thu, model, cap, mau)
+
+    def errors(self):
+        last = self.e.db.last_scan()
+        return self.e.db.errors_of(last["id"]) if last else []
+
+    # ---------------- quét
+    def scan(self):
+        return self.e.scan()
+
+    def stop(self):
+        self.e.stop_req = True
+        self.e.log("Đang dừng sau trang hiện tại…")
+        return True
+
+    def sync_sheet(self):
+        last = self.e.db.last_scan()
+        ok, msg = sync(self.e.db, self.e.cfg, last["id"] if last else None)
+        self.e.log(("Gửi Google Sheet: " if ok else "Gửi Google Sheet LỖI: ") + msg)
+        return {"ok": ok, "msg": msg}
+
+    # ---------------- copy
+    def copy_groups(self, models=None, doi_thu="", unit=None):
+        unit = unit or self.e.cfg.get("don_vi_copy", "nghin")
+        rows = self.e.db.latest_table(self.e.cfg.get("thu_tu_model"))
+        gs = build_groups(rows, doi_thu or None)
+        if models:
+            gs = [g for g in gs if f"{g['doi_thu']}|{g['model']}" in models]
+        show_dt = len({g["doi_thu"] for g in gs}) > 1
+        all_rows = []
+        for k, g in enumerate(gs):
+            if k:
+                all_rows.append([{"text": ""}])
+            all_rows.extend(group_to_cells(g, unit, show_dt))
+        text = table_to_text(all_rows)
+        html = "".join(table_to_html(group_to_cells(g, unit, show_dt)) + "<br>" for g in gs)
+        ok = set_clipboard(text, html) if IS_WIN else False
+        return {"ok": ok, "text": text, "html": html, "n": len(gs)}
+
+    def copy_text(self, text):
+        return {"ok": set_clipboard(text) if IS_WIN else False}
+
+    def export_csv(self):
+        d = data_path("Xuat")
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, f"GiaDoiThu_{datetime.now():%Y%m%d_%H%M}.csv")
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f)
+            w.writerow(["Đối thủ", "Model", "Dung lượng", "Màu", "Giá", "Giá trước", "Trạng thái", "Cập nhật", "Link"])
+            for r in self.e.db.latest_table(self.e.cfg.get("thu_tu_model")):
+                w.writerow([r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"] or r["gia_gan_nhat"] or "",
+                            r["gia_truoc"] or "", r["trang_thai"], r["thoi_gian"], r["url"]])
+        self.open_path(d)
+        return path
+
+    # ---------------- link
+    def links(self):
+        out = []
+        for l in self.e.db.links():
+            l["ho_tro"] = bool(parser_for(l["url"]))
+            out.append(l)
+        return out
+
+    def add_links(self, text):
+        n = 0
+        for line in str(text).replace(",", "\n").splitlines():
+            u = line.strip()
+            if u.startswith("http"):
+                self.e.db.add_link(competitor_name(u), u)
+                n += 1
+        return n
+
+    def toggle_link(self, lid):
+        l = next((x for x in self.e.db.links() if x["id"] == int(lid)), None)
+        if l:
+            self.e.db.update_link(l["id"], bat=0 if l["bat"] else 1)
+        return True
+
+    def delete_link(self, lid):
+        self.e.db.delete_link(int(lid))
+        return True
+
+    # ---------------- cài đặt
+    def settings(self):
+        return self.e.cfg
+
+    def save_settings(self, data):
+        for k, v in (data or {}).items():
+            if k in config_mod.DEFAULTS:
+                self.e.cfg[k] = v
+        config_mod.save(self.e.cfg)
+        self.e.schedule_next()
+        return self.e.cfg
+
+    def gs_code(self):
+        with open(resource("appsscript", "NhanGia.gs"), encoding="utf-8") as f:
+            return f.read()
+
+    def copy_gs_code(self):
+        return self.copy_text(self.gs_code())
+
+    # ---------------- lịch Windows
+    def _exe_cmd(self):
+        launcher = os.environ.get("QGI_EXE")              # đường dẫn QuetGiaIPhone.exe (launcher portable)
+        if launcher and os.path.exists(launcher):
+            return f'"{launcher}" --auto'
+        if getattr(sys, "frozen", False):
+            return f'"{sys.executable}" --auto'
+        return f'"{sys.executable}" "{os.path.join(app_dir(), "app.py")}" --auto'
+
+    def task_create(self, t):
+        datetime.strptime(t, "%H:%M")
+        self.save_settings({"auto_time": t})
+        if not IS_WIN:
+            return {"ok": False, "msg": "Chỉ có trên Windows"}
+        r = subprocess.run(["schtasks", "/Create", "/F", "/TN", TASK_NAME, "/SC", "DAILY", "/ST", t,
+                            "/TR", self._exe_cmd()], capture_output=True, text=True, creationflags=NOWIN)
+        return {"ok": r.returncode == 0, "msg": (r.stdout or r.stderr).strip()}
+
+    def task_delete(self):
+        if IS_WIN:
+            subprocess.run(["schtasks", "/Delete", "/F", "/TN", TASK_NAME], capture_output=True, creationflags=NOWIN)
+        return self.task_status()
+
+    def task_status(self):
+        if not IS_WIN:
+            return {"on": False, "text": "Lịch quét chỉ có trên Windows"}
+        r = subprocess.run(["schtasks", "/Query", "/TN", TASK_NAME, "/FO", "LIST"], capture_output=True,
+                           text=True, creationflags=NOWIN)
+        if r.returncode != 0:
+            return {"on": False, "text": "Đang TẮT"}
+        nxt = [l.split(":", 1)[1].strip() for l in r.stdout.splitlines() if "Next Run" in l or "Lần chạy" in l]
+        return {"on": True, "text": "Đang BẬT" + (f" – lần chạy tới: {nxt[0]}" if nxt else "")}
+
+    # ---------------- khác
+    def open_url(self, u):
+        webbrowser.open(u)
+        return True
+
+    def open_path(self, p=None):
+        p = p or app_dir()
+        if IS_WIN:
+            os.startfile(p)               # noqa: S606
+        return True

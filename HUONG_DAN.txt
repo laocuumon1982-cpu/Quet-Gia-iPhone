@@ -1,0 +1,28 @@
+QUÉT GIÁ iPHONE – by Duy Anh
+=============================
+
+CÁCH CHẠY
+- Giải nén toàn bộ thư mục QuetGiaIPhone ra ổ đĩa (ví dụ D:\Tools\QuetGiaIPhone). Không chạy trực tiếp trong file zip.
+- Chạy QuetGiaIPhone.exe. Giao diện mở trong một cửa sổ riêng của Microsoft Edge (Edge có sẵn trên Windows 10/11).
+- Nếu Windows SmartScreen cảnh báo, bấm "Thêm thông tin" rồi "Vẫn chạy" (tool chưa ký số).
+- Đóng cửa sổ thì tool tự tắt.
+
+DỮ LIỆU (nằm cạnh file exe, chép cả thư mục sang máy khác là dùng tiếp)
+- data.db       SQLite: link, toàn bộ lịch sử giá, lỗi
+- config.json   Cài đặt (có thể sửa tay)
+- backup\       Bản sao lưu data.db theo ngày, giữ 7 bản
+- Xuat\         File CSV khi bấm "Xuất Excel"
+- ui_profile\   Dữ liệu cửa sổ giao diện, có thể xoá
+- runtime\      Python và mã nguồn của tool. KHÔNG XOÁ.
+
+TỰ QUÉT
+- Ở góc trên có nút "Tự quét mỗi … phút": bật công tắc và chọn số phút (5 phút đến 12 giờ, hoặc chọn "Tự nhập…"). Ô xanh hiện thời gian còn lại tới lần quét tiếp. Cách này chỉ chạy khi tool đang mở (có thể thu nhỏ cửa sổ).
+- Cài đặt → "Quét tự động mỗi ngày": tool đặt lịch trong Task Scheduler của Windows, vẫn quét khi tool đang tắt.
+
+COPY GIÁ
+- Bấm vào một ô giá để copy riêng ô đó.
+- Nút "📋 Copy" trên mỗi bảng, hoặc "Copy tất cả nhóm": dán vào Google Sheet hoặc Excel sẽ ra đúng dạng bảng và giữ chữ đỏ.
+- Giá chữ đỏ là "Giá liên hệ" hoặc hết hàng. Ô hiện giá gần nhất còn bán.
+
+GOOGLE SHEET
+- Cài đặt → "Copy code Apps Script" → "Hướng dẫn tạo Web App" → dán URL vào → "Gửi thử ngay".

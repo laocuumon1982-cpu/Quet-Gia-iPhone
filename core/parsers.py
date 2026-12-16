@@ -64,66 +64,94 @@ class CellphoneS:
 
     def parse_product(self, html):
         res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+        if not html:
+            return res
         h1 = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html, re.I)
         title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", h1.group(1)))).strip() if h1 else ""
+        title_full = title                              # ảnh màu dùng tên đầy đủ: "<H1>-<Màu>"
         title = title.split("|")[0].strip()          # "iPhone 17 Pro 256GB | Chính hãng"
         res["model"], res["dung_luong"] = split_cap(title)
 
-        # Link các dung lượng: đoạn HTML giữa "Phiên bản" và "Màu sắc"
-        i_pb = html.find("Phiên bản")
-        i_ms = html.find("Màu sắc", i_pb if i_pb >= 0 else 0)
-        if 0 <= i_pb < i_ms:
-            for m in re.finditer(r'href="([^"]+\.html)"', html[i_pb:i_ms], re.I):
-                u = self.norm(m.group(1))
-                if u not in res["link_dung_luong"]:
-                    res["link_dung_luong"].append(u)
+        # ---- Cách 1 (chắc nhất): neo theo ảnh màu trong khối chọn màu: alt="<H1>-<Màu>"
+        #      (ảnh thư viện có dạng "<H1> - 1" nên không bị lẫn; bảng mô tả không có ảnh này)
+        base = re.sub(r"\s+", " ", title_full).strip().lower()
+        anchors = []                                  # (vị trí kết thúc thẻ img, màu)
+        seen_c = set()
+        for m in re.finditer(r'<img\b[^>]*?\balt="([^"]*)"[^>]*>', html, re.I):
+            a = re.sub(r"\s+", " ", _html.unescape(m.group(1))).strip()
+            if "-" not in a:
+                continue
+            pre, col = a.rsplit("-", 1)
+            col = col.strip()
+            if pre.endswith(" ") or pre.strip().lower() != base or not col or len(col) > 30 or col.isdigit():
+                continue
+            if col in seen_c:
+                continue
+            seen_c.add(col)
+            anchors.append((m.start(), m.end(), col))
 
-        # Danh sách màu theo ảnh: alt="<tên máy>-<Màu>" trong mục Màu sắc
-        alt_colors = []
-        i_end = html.find("Khuyến mãi", i_ms if i_ms >= 0 else 0)
-        if i_ms >= 0:
-            seg = html[i_ms:i_end if i_end > i_ms else i_ms + 20000]
-            for m in re.finditer(r'alt="([^"]+)"', seg):
-                a = _html.unescape(m.group(1))
-                if "-" in a:
-                    c = a.rsplit("-", 1)[1].strip()
-                    if c and len(c) <= 30 and not c.isdigit() and c not in alt_colors:
-                        alt_colors.append(c)
+        first_pos = anchors[0][0] if anchors else -1
+        # Link các dung lượng: khối "Phiên bản" ngay trước khối màu
+        if first_pos > 0:
+            i_pb = html.rfind("Phiên bản", 0, first_pos)
+            seg_pb = html[i_pb:first_pos] if i_pb >= 0 else ""
+        else:
+            i_pb = html.find("Phiên bản")
+            i_ms = html.find("Màu sắc", i_pb if i_pb >= 0 else 0)
+            seg_pb = html[i_pb:i_ms] if 0 <= i_pb < i_ms else ""
+        for m in re.finditer(r'href="([^"]+\.html)"', seg_pb, re.I):
+            u = self.norm(m.group(1))
+            if re.search(r"/iphone-[a-z0-9-]+\.html$", u) and not self.SKIP.search(u) \
+                    and u not in res["link_dung_luong"] and len(res["link_dung_luong"]) < 8:
+                res["link_dung_luong"].append(u)
 
-        # Giá từng màu: các cặp (tên màu, giá/trạng thái) ngay sau chữ "Màu sắc"
-        t = text_tokens(html)
-        try:
-            start = t.index("Màu sắc")
-        except ValueError:
+        if anchors:
+            for k, (st, en, col) in enumerate(anchors):
+                stop = anchors[k + 1][0] if k + 1 < len(anchors) else en + 3000
+                toks = text_tokens(html[en:stop])[:8]
+                c = {"ten": col, "gia": None, "trang_thai": "Còn hàng"}
+                for tkn in toks:
+                    if c["gia"] is None and PRICE_RE.match(tkn):
+                        c["gia"] = money(tkn)
+                    elif OUT_RE.search(tkn) and len(tkn) < 30:
+                        c["trang_thai"] = tkn[0].upper() + tkn[1:]
+                        break
+                    elif re.search(r"khuyến mãi|ưu đãi", tkn, re.I):
+                        break
+                if c["gia"] is None and c["trang_thai"] == "Còn hàng":
+                    c["trang_thai"] = "Không hiện giá"
+                res["mau"].append(c)
             return res
-        cur = None
-        colors = []
-        for s in t[start + 1:start + 100]:
-            if re.search(r"khuyến mãi|ưu đãi|thông tin vận chuyển|mua ngay|thông số", s, re.I):
-                break
-            if PRICE_RE.match(s):
-                if cur is not None and cur["gia"] is None:
-                    cur["gia"] = money(s)
+
+        # ---- Cách 2 (dự phòng): chữ "Màu sắc" ngay sau khối "Phiên bản", cặp (tên màu, giá)
+        t = text_tokens(html)
+        best = []
+        for i, s in enumerate(t):
+            if s != "Màu sắc":
                 continue
-            if OUT_RE.search(s) and len(s) < 30:
-                if cur is not None:
-                    cur["trang_thai"] = s[0].upper() + s[1:]
-                continue
-            if len(s) <= 30 and not s[0].isdigit():
-                cur = {"ten": s, "gia": None, "trang_thai": "Còn hàng"}
-                colors.append(cur)
-        names = {c["ten"] for c in colors}
-        for c in colors:
-            if c["gia"] is None and c["trang_thai"] == "Còn hàng":
-                if c["ten"] in alt_colors:
-                    c["trang_thai"] = "Không hiện giá"   # màu có trên web nhưng không có giá
-                else:
-                    continue  # chữ thừa, không phải màu
-            res["mau"].append(c)
-        # Màu có ảnh nhưng không thấy chữ -> vẫn ghi để biết
-        for c in alt_colors:
-            if c not in names:
-                res["mau"].append({"ten": c, "gia": None, "trang_thai": "Không hiện giá"})
+            cur, colors = None, []
+            for s2 in t[i + 1:i + 60]:
+                if s2 in ("Màu sắc", "Phiên bản"):
+                    break
+                if re.search(r"khuyến mãi|ưu đãi|thông tin vận chuyển|mua ngay|thông số|trả góp", s2, re.I):
+                    break
+                if PRICE_RE.match(s2):
+                    if cur is not None and cur["gia"] is None:
+                        cur["gia"] = money(s2)
+                    continue
+                if OUT_RE.search(s2) and len(s2) < 30:
+                    if cur is not None:
+                        cur["trang_thai"] = s2[0].upper() + s2[1:]
+                    continue
+                if len(s2) <= 30 and not s2[0].isdigit():
+                    cur = {"ten": s2, "gia": None, "trang_thai": "Còn hàng"}
+                    colors.append(cur)
+            # bỏ "màu" thật ra là tên máy/dung lượng (bảng mô tả) và chữ thừa không có giá
+            colors = [c for c in colors if not re.match(r"(?i)iphone|\d", c["ten"]) and not CAP_RE.search(c["ten"])
+                      and (c["gia"] is not None or c["trang_thai"] != "Còn hàng")]
+            if colors and len(colors) >= len(best):     # bằng nhau thì lấy khối sau (khối chọn màu nằm sau mô tả)
+                best = colors
+        res["mau"] = best
         return res
 
 

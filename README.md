@@ -1,6 +1,6 @@
 # Quét Giá iPhone
 
-Tool portable cho Windows để quét giá iPhone của đối thủ theo **dung lượng + màu**. Giá được lưu vào **SQLite** (`data.db`, có lịch sử) và gửi lên **Google Sheet**.
+Tool portable cho Windows (giải nén là chạy, không cần cài Python) để quét giá iPhone của đối thủ theo **dung lượng + màu**. Giá được lưu vào **SQLite** (`data.db`, có lịch sử) và gửi lên **Google Sheet**.
 
 ## Tính năng
 - **Bảng nhóm**: mỗi model một khung giống bảng SO GIÁ (hàng = dung lượng, cột = màu), theo thứ tự Duo → 18 Pro Max → 18 Pro → 17 Pro Max → 17 Pro → 17. Thứ tự này sửa được ở `thu_tu_model` trong config.json. Nút **Copy** từng nhóm hoặc **Copy tất cả**: dán vào Google Sheet/Excel thành bảng, giữ chữ đỏ. Giá copy dạng `41.490` (nghìn) hoặc `41.490.000`. Bấm vào 1 ô để copy riêng ô đó.
@@ -31,3 +31,9 @@ Web đang hỗ trợ: **CellphoneS** (có sẵn 24 link: iPhone Duo, 18 Pro Max,
 ```
 QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ```
+
+## Bản 2.0
+- Giao diện mới: mở trong cửa sổ riêng của Microsoft Edge, nút bấm kiểu 3D, có giao diện tối.
+- **Tự quét mỗi N phút** khi tool đang mở (chọn 5 phút đến 12 giờ, hoặc tự nhập), có đồng hồ đếm ngược.
+- Đọc CellphoneS theo ảnh của từng màu trong khối chọn màu. Bản cũ đọc nhầm bảng mô tả, ra cột "IPHONE DUO 256GB"; bản này đã sửa lỗi đó và tự dọn dữ liệu sai.
+- Đóng gói: `tools/build_portable.sh` tạo `QuetGiaIPhone.exe` (launcher), thư mục `runtime\` (Python 3.12) và mã nguồn.

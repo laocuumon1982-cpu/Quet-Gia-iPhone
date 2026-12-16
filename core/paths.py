@@ -4,6 +4,9 @@ import sys
 
 
 def app_dir() -> str:
+    home = os.environ.get("QGI_HOME")               # launcher portable đặt = thư mục chứa exe
+    if home and os.path.isdir(home):
+        return home
     if getattr(sys, "frozen", False):
         return os.path.dirname(os.path.abspath(sys.executable))
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

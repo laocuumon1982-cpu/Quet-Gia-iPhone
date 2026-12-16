@@ -1,0 +1,430 @@
+/* Quét Giá iPhone – giao diện */
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function api(name, ...args) {
+  const r = await fetch("/api/" + name, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Token": window.API_TOKEN || "" },
+    body: JSON.stringify(args)
+  });
+  const j = await r.json();
+  if (j && j.__err) throw new Error(j.__err);
+  return j;
+}
+
+function toast(msg, err) {
+  const d = document.createElement("div");
+  if (err) d.className = "err";
+  d.textContent = msg;
+  $("#toast").appendChild(d);
+  setTimeout(() => d.remove(), err ? 6000 : 3200);
+}
+
+function dialog(title, html, okText) {
+  return new Promise(res => {
+    $("#dlgT").textContent = title;
+    $("#dlgB").innerHTML = html;
+    $("#dlgOk").hidden = !okText;
+    if (okText) $("#dlgOk").textContent = okText;
+    $("#ov").hidden = false;
+    const close = v => { $("#ov").hidden = true; $("#dlgOk").onclick = $("#dlgNo").onclick = null; res(v); };
+    $("#dlgOk").onclick = () => close(true);
+    $("#dlgNo").onclick = () => close(false);
+  });
+}
+
+const money = (v, unit = "dong") => {
+  if (!v) return "";
+  if (unit === "nghin") v = Math.round(v / 1000);
+  return v.toLocaleString("de-DE");
+};
+
+/* ---------------------------------------------------------------- điều hướng */
+const TITLES = {
+  groups: ["Bảng giá theo nhóm", "Bấm 1 ô để copy giá · nút 📋 Copy để copy cả bảng"],
+  list: ["Danh sách giá", "Tất cả biến thể, giá mới nhất và giá lần trước"],
+  changes: ["Thay đổi giá", "Những lần đối thủ đổi giá hoặc đổi tình trạng hàng"],
+  links: ["Link đối thủ", "Danh sách trang sản phẩm tool sẽ quét"],
+  log: ["Nhật ký", "Chi tiết từng lần quét"],
+  settings: ["Cài đặt", "Google Sheet, tự quét, thứ tự model…"],
+};
+let page = "groups";
+function go(p) {
+  page = p;
+  $$(".nav").forEach(n => n.classList.toggle("on", n.dataset.p === p));
+  $$(".page").forEach(s => s.classList.toggle("on", s.id === "p-" + p));
+  $("#title").textContent = TITLES[p][0];
+  $("#sub").textContent = TITLES[p][1];
+  const mini = p === "links" || p === "settings";
+  $("#miniLog").style.display = $("#miniLogL").style.display = mini ? "" : "none";
+  if (p === "groups") loadGroups();
+  if (p === "list") loadList();
+  if (p === "changes") loadChanges();
+  if (p === "links") loadLinks();
+  if (p === "log") loadErrors();
+  if (p === "settings") loadSettings();
+}
+$$(".nav").forEach(n => n.onclick = () => go(n.dataset.p));
+$("#fold").onclick = () => $("#side").classList.toggle("mini");
+
+/* ---------------------------------------------------------------- bảng nhóm */
+let unit = "nghin", gData = { groups: [], competitors: [] };
+function setUnit(u) {
+  unit = u;
+  $$("#unitSeg div").forEach(d => d.classList.toggle("on", d.dataset.u === u));
+}
+$$("#unitSeg div").forEach(d => d.onclick = () => {
+  setUnit(d.dataset.u); renderGroups();
+  api("save_settings", { don_vi_copy: unit }).catch(() => {});
+});
+$("#gDoiThu").onchange = loadGroups;
+
+async function loadGroups() {
+  try {
+    gData = await api("groups", $("#gDoiThu").value || "");
+    const sel = $("#gDoiThu"), cur = sel.value;
+    sel.innerHTML = `<option value="">Tất cả</option>` + gData.competitors.map(c => `<option>${esc(c)}</option>`).join("");
+    sel.value = gData.competitors.includes(cur) ? cur : "";
+    renderGroups();
+  } catch (e) { toast("Lỗi tải bảng: " + e.message, true); }
+}
+
+function cellInfo(r) {
+  if (!r) return null;
+  const ok = r.trang_thai === "Còn hàng";
+  const v = r.gia || r.gia_gan_nhat;
+  let cls = "p", ar = "";
+  if (!ok) cls += " out";
+  if (ok && r.gia && r.gia_truoc && r.gia !== r.gia_truoc) {
+    const up = r.gia > r.gia_truoc;
+    cls += up ? " up" : " down";
+    ar = `<span class="ar">${up ? "▲" : "▼"}</span>`;
+  }
+  const tip = `${r.model} ${r.dung_luong} ${r.mau}\n${v ? money(v) + "đ" : "Không có giá"} – ${r.trang_thai}` +
+    (r.gia_truoc && r.gia !== r.gia_truoc ? `\nLần trước: ${money(r.gia_truoc)}đ` : "") + `\nCập nhật: ${r.thoi_gian}`;
+  return { v, cls, ar, tip, ok };
+}
+
+function renderGroups() {
+  const box = $("#ggrid");
+  if (!gData.groups.length) {
+    box.innerHTML = `<div class="empty2"><span class="big">₫</span>Chưa có giá – bấm <b>▶ Quét ngay</b></div>`;
+    return;
+  }
+  const many = new Set(gData.groups.map(g => g.doi_thu)).size > 1;
+  box.innerHTML = gData.groups.map((g, gi) => {
+    const head = `<tr><th>Dung lượng</th>${g.colors.map(c => `<th>${esc(c.toUpperCase())}</th>`).join("")}</tr>`;
+    const rows = g.caps.map(cap => `<tr><td>${esc(cap.cap)}</td>` + g.colors.map(c => {
+      const r = cap.cells[c], i = cellInfo(r);
+      if (!i) return `<td class="na">–</td>`;
+      const txt = money(i.v, unit);
+      return `<td class="${i.cls}" title="${esc(i.tip)}" data-copy="${esc(txt)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
+    }).join("") + `</tr>`).join("");
+    const n = g.caps.reduce((a, c) => a + Object.keys(c.cells).length, 0);
+    return `<div class="gcard"><div class="gh"><b>${esc(g.model.toUpperCase())}</b>
+      <small>${esc(g.doi_thu)}</small><span class="cnt2">${n} giá</span>
+      <button class="btn sm" data-g="${gi}">📋 Copy</button></div>
+      <table class="gtab">${head}${rows}</table></div>`;
+  }).join("");
+  $$("#ggrid td.p").forEach(td => td.onclick = () => copyText(td.dataset.copy, td));
+  $$("#ggrid .gh .btn").forEach(b => b.onclick = () => {
+    const g = gData.groups[+b.dataset.g];
+    copyGroups([g.doi_thu + "|" + g.model]);
+  });
+}
+
+async function copyText(t, td) {
+  if (!t) return;
+  let ok = false;
+  try { ok = (await api("copy_text", t)).ok; } catch (e) { /* */ }
+  if (!ok) { try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { /* */ } }
+  if (td) { td.classList.add("flash", "copied"); setTimeout(() => td.classList.remove("flash", "copied"), 700); }
+  toast(ok ? `Đã copy: ${t}` : "Không copy được", !ok);
+}
+
+async function copyGroups(models) {
+  try {
+    const r = await api("copy_groups", models || null, $("#gDoiThu").value || "", unit);
+    let ok = r.ok;
+    if (!ok && navigator.clipboard && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/html": new Blob([r.html], { type: "text/html" }),
+          "text/plain": new Blob([r.text], { type: "text/plain" })
+        })]);
+        ok = true;
+      } catch (e) { /* */ }
+    }
+    toast(ok ? `Đã copy ${r.n} nhóm – dán vào Google Sheet / Excel (giữ chữ đỏ)` : "Không copy được", !ok);
+  } catch (e) { toast(e.message, true); }
+}
+$("#bCopyAll").onclick = () => copyGroups(null);
+$("#bCsv").onclick = async () => {
+  try { const p = await api("export_csv"); toast("Đã xuất: " + p); } catch (e) { toast(e.message, true); }
+};
+
+/* ---------------------------------------------------------------- danh sách */
+let lRows = [];
+async function loadList() { lRows = await api("table"); renderList(); }
+function renderList() {
+  const k = $("#lFind").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const rows = lRows.filter(r => {
+    const t = `${r.doi_thu} ${r.model} ${r.dung_luong} ${r.mau} ${r.trang_thai}`.toLowerCase();
+    return k.every(x => t.includes(x));
+  });
+  $("#lCount").textContent = `${rows.length} / ${lRows.length} dòng`;
+  $("#lBody").innerHTML = rows.map(r => {
+    const ok = r.trang_thai === "Còn hàng";
+    const ch = ok && r.gia && r.gia_truoc ? r.gia - r.gia_truoc : 0;
+    const v = r.gia ? money(r.gia) : (r.gia_gan_nhat ? `(${money(r.gia_gan_nhat)})` : "");
+    return `<tr class="${ok ? "" : "out"}"><td>${esc(r.doi_thu)}</td><td><b>${esc(r.model)}</b></td><td>${esc(r.dung_luong)}</td>
+      <td>${esc(r.mau)}</td><td class="num"><b>${v}</b></td><td class="num">${money(r.gia_truoc)}</td>
+      <td class="num" style="color:${ch > 0 ? "#dc2626" : "#16a34a"}">${ch ? (ch > 0 ? "+" : "−") + money(Math.abs(ch)) : ""}</td>
+      <td>${esc(r.trang_thai)}</td><td>${esc(r.thoi_gian)}</td></tr>`;
+  }).join("") || `<tr><td colspan="9" class="empty">Chưa có dữ liệu</td></tr>`;
+}
+$("#lFind").oninput = renderList;
+
+/* ---------------------------------------------------------------- thay đổi */
+let days = 7;
+$$("#daySeg div").forEach(d => d.onclick = () => { days = +d.dataset.d; loadChanges(); });
+async function loadChanges() {
+  $$("#daySeg div").forEach(d => d.classList.toggle("on", +d.dataset.d === days));
+  const rows = await api("changes", days);
+  $("#cBody").innerHTML = rows.map(r => {
+    const tt = r.trang_thai === r.tt_cu ? r.trang_thai : `${r.tt_cu} → ${r.trang_thai}`;
+    const col = r.gia && r.gia_cu ? (r.gia > r.gia_cu ? "#dc2626" : r.gia < r.gia_cu ? "#16a34a" : "") : "";
+    return `<tr><td>${esc(r.thoi_gian)}</td><td>${esc(r.doi_thu)}</td><td><b>${esc(r.model)}</b></td><td>${esc(r.dung_luong)}</td>
+      <td>${esc(r.mau)}</td><td class="num">${money(r.gia_cu)}</td><td class="num" style="color:${col}"><b>${money(r.gia)}</b></td>
+      <td>${esc(tt)}</td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="empty">Không có thay đổi trong ${days} ngày</td></tr>`;
+}
+
+/* ---------------------------------------------------------------- link */
+async function loadLinks() {
+  const rows = await api("links");
+  const info = await api("info");
+  $("#supported").textContent = info.parsers.join(", ");
+  const off = rows.filter(l => !l.bat).length;
+  $("#kBody").innerHTML = rows.map(l => `<tr>
+    <td><span class="sw ${l.bat ? "on" : ""}" data-t="${l.id}"></span></td><td>${esc(l.doi_thu)}</td>
+    <td style="font-family:Consolas,monospace;font-size:12.5px">${esc(l.url)}</td>
+    <td>${l.ho_tro ? '<b style="color:#16a34a">✓ Có</b>' : '<b style="color:#e0262a">Chưa</b>'}</td>
+    <td><button class="btn sm" data-o="${esc(l.url)}">Mở</button> <button class="btn sm" data-d="${l.id}">Xoá</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="empty">Chưa có link</td></tr>`;
+  $("#bd-links").hidden = !off; $("#bd-links").textContent = off ? off + " tắt" : "";
+  $$("#kBody [data-t]").forEach(b => b.onclick = async () => { await api("toggle_link", b.dataset.t); loadLinks(); });
+  $$("#kBody [data-o]").forEach(b => b.onclick = () => api("open_url", b.dataset.o));
+  $$("#kBody [data-d]").forEach(b => b.onclick = async () => {
+    if (await dialog("Xoá link", "Xoá link này? Giá đã lưu vẫn giữ trong lịch sử.", "Xoá")) {
+      await api("delete_link", b.dataset.d); loadLinks();
+    }
+  });
+}
+$("#bAddLinks").onclick = async () => {
+  const n = await api("add_links", $("#newLinks").value);
+  $("#newLinks").value = "";
+  toast(`Đã thêm ${n} link`);
+  loadLinks();
+};
+
+/* ---------------------------------------------------------------- nhật ký */
+async function loadErrors() {
+  const errs = await api("errors");
+  $("#errBox").hidden = !errs.length;
+  $("#errList").innerHTML = errs.map(e => `<div class="hint" style="margin:3px 0"><b style="color:#e0262a">✗</b>
+    <span style="font-family:Consolas,monospace">${esc(e.url)}</span> – ${esc(e.loi)}</div>`).join("");
+}
+
+/* ---------------------------------------------------------------- cài đặt */
+let cfg = {};
+const sw = (id, v) => { const e = $(id); if (v !== undefined) e.classList.toggle("on", !!v); return e.classList.contains("on"); };
+function dirty(on = true) { $("#saveBar").classList.toggle("isdirty", on); }
+async function loadSettings() {
+  cfg = await api("settings");
+  $("#sWa").value = cfg.sheet_webapp_url || "";
+  $("#sTab").value = cfg.sheet_tab || "GIA_DOI_THU";
+  sw("#sAutoSync", cfg.auto_sync_after_scan);
+  $("#sTime").value = cfg.auto_time || "06:30";
+  sw("#sFollow", cfg.tu_tim_dung_luong);
+  sw("#sAuto", cfg.auto_bat);
+  $("#sAutoMin").value = cfg.auto_phut || 30;
+  $("#sDelay").value = cfg.delay_seconds;
+  $("#sOrder").value = (cfg.thu_tu_model || []).join(", ");
+  sw("#sDark", cfg.dark);
+  dirty(false);
+  taskStatus();
+}
+["#sAutoSync", "#sFollow", "#sDark", "#sAuto"].forEach(id => $(id).onclick = () => {
+  $(id).classList.toggle("on"); dirty();
+  if (id === "#sDark") document.body.classList.toggle("dark", sw("#sDark"));
+});
+$$("#p-settings input").forEach(i => i.oninput = () => dirty());
+$("#bSave").onclick = async () => {
+  const data = {
+    sheet_webapp_url: $("#sWa").value.trim(), sheet_tab: $("#sTab").value.trim() || "GIA_DOI_THU",
+    auto_sync_after_scan: sw("#sAutoSync"), tu_tim_dung_luong: sw("#sFollow"), dark: sw("#sDark"),
+    auto_bat: sw("#sAuto"), auto_phut: Math.max(1, parseInt($("#sAutoMin").value) || 30),
+    delay_seconds: Math.max(0, parseFloat(String($("#sDelay").value).replace(",", ".")) || 0),
+    thu_tu_model: $("#sOrder").value.split(",").map(s => s.trim()).filter(Boolean),
+  };
+  cfg = await api("save_settings", data);
+  dirty(false);
+  toast("Đã lưu cài đặt");
+  syncAutoBox();
+  if (page === "groups") loadGroups();
+};
+$("#bGsCopy").onclick = async () => {
+  const r = await api("copy_gs_code");
+  if (!r.ok) { try { await navigator.clipboard.writeText(await api("gs_code")); } catch (e) { /* */ } }
+  toast("Đã copy code Apps Script");
+};
+$("#bGsHelp").onclick = () => dialog("Tạo Web App nhận giá", `<ol class="steps" style="line-height:1.8">
+  <li>Bấm <b>📋 Copy code Apps Script</b>.</li>
+  <li>Mở Google Sheet bảng giá → <b>Tiện ích mở rộng → Apps Script</b>.</li>
+  <li>Tạo file mới (dấu +), dán code, bấm <b>Lưu</b>.</li>
+  <li><b>Triển khai → Tùy chọn triển khai mới</b> → bánh răng → <b>Ứng dụng web</b>:
+    Thực thi với tư cách <b>Tôi</b>, Quyền truy cập <b>Bất kỳ ai</b>.</li>
+  <li>Bấm Triển khai, cấp quyền, copy <b>URL ứng dụng web</b> dán vào ô bên trên → <b>Lưu cài đặt</b> → <b>Gửi thử ngay</b>.</li></ol>`);
+$("#bGsTest").onclick = async () => { await $("#bSave").onclick(); doSync(); };
+async function taskStatus() {
+  const r = await api("task_status");
+  $("#taskSt").textContent = r.text;
+  $("#taskSt").style.color = r.on ? "#16a34a" : "#e0262a";
+}
+$("#bTaskOn").onclick = async () => {
+  try {
+    const r = await api("task_create", $("#sTime").value || "06:30");
+    toast(r.ok ? "Đã bật lịch quét hằng ngày" : "Không tạo được lịch: " + r.msg, !r.ok);
+  } catch (e) { toast(e.message, true); }
+  taskStatus();
+};
+$("#bTaskOff").onclick = async () => { await api("task_delete"); taskStatus(); toast("Đã tắt lịch quét"); };
+$("#bOpenDir").onclick = () => api("open_path");
+
+/* ---------------------------------------------------------------- tự quét mỗi N phút */
+let autoState = { on: false, phut: 30, left: -1 };
+function syncAutoBox() {
+  const sel = $("#autoMin"), v = String(autoState.phut);
+  if (![...sel.options].some(o => o.value === v)) {
+    const o = document.createElement("option"); o.value = v; o.textContent = v + " phút";
+    sel.insertBefore(o, sel.querySelector('[value="custom"]'));
+  }
+  sel.value = v;
+  sw("#autoSw", autoState.on);
+  $("#autoBox").classList.toggle("on", autoState.on);
+}
+function fmtLeft(s) {
+  if (s < 0) return "TẮT";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
+}
+async function setAuto(on, phut) {
+  await api("set_auto", on, phut);
+  autoState.on = on; autoState.phut = phut;
+  syncAutoBox();
+  toast(on ? `Tự quét mỗi ${phut} phút – BẬT` : "Tự quét – TẮT");
+}
+$("#autoSw").onclick = () => setAuto(!autoState.on, autoState.phut);
+$("#autoMin").onchange = async () => {
+  let v = $("#autoMin").value;
+  if (v === "custom") {
+    const ok = await dialog("Tự quét mỗi bao nhiêu phút?",
+      `<div class="fr"><input id="cMin" type="number" min="1" max="1440" value="${autoState.phut}" style="width:120px"> phút</div>`, "OK");
+    if (!ok) { syncAutoBox(); return; }
+    v = Math.max(1, Math.min(1440, parseInt($("#cMin").value) || 30));
+  }
+  setAuto(true, +v);
+};
+
+/* ---------------------------------------------------------------- quét + trạng thái */
+async function doSync() {
+  try { const r = await api("sync_sheet"); toast(r.msg, !r.ok); } catch (e) { toast(e.message, true); }
+}
+$("#bSync").onclick = doSync;
+$("#bScan").onclick = async () => { if (await api("scan")) toast("Bắt đầu quét…"); };
+$("#bStop").onclick = () => api("stop");
+$("#alert").onclick = () => go("log");
+
+let logN = 0, wasRunning = null;
+function addLogs(lines) {
+  if (!lines.length) return;
+  for (const id of ["#log", "#logBig"]) {
+    const el = $(id), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+    el.insertAdjacentHTML("beforeend", lines.map(l => {
+      const c = l.includes("✗") || l.includes("LỖI") ? "#ff8a8a" : l.includes("✓") ? "#8ff0a8" : l.includes("===") || l.includes("⏱") ? "#ffd24a" : "";
+      return `<div${c ? ` style="color:${c}"` : ""}>${esc(l)}</div>`;
+    }).join(""));
+    while (el.childElementCount > 600) el.firstChild.remove();
+    if (atEnd) el.scrollTop = el.scrollHeight;
+  }
+}
+
+async function poll() {
+  try {
+    const s = await api("state", logN);
+    logN = s.log_n;
+    addLogs(s.logs);
+    $("#sTotal").textContent = s.stats.total;
+    $("#sOk").textContent = s.stats.ok;
+    $("#sOut").textContent = s.stats.out;
+    $("#sChg").textContent = `${s.stats.up} / ${s.stats.down}`;
+    $("#bScan").disabled = s.running;
+    $("#bStop").disabled = !s.running;
+    const pct = s.running && s.prog.n ? Math.round(s.prog.i * 100 / s.prog.n) : (s.running ? 5 : 0);
+    $("#fbar").style.width = pct + "%";
+    const led = $("#aled");
+    if (s.running) {
+      led.className = "led big run";
+      $("#a1").textContent = `Đang quét ${s.prog.i}/${s.prog.n || "?"}`;
+      $("#a2").textContent = (s.prog.url || "").replace("https://", "");
+      $("#status").textContent = `Đang quét… ${pct}%`;
+    } else {
+      const bad = s.last && s.last.so_loi > 0;
+      led.className = "led big " + (bad ? "err" : "ok");
+      $("#alert").classList.toggle("bad", !!bad);
+      $("#a1").textContent = bad ? `${s.last.so_loi} link lỗi` : "Sẵn sàng";
+      $("#a2").textContent = bad ? "Bấm để xem nhật ký" : "Bấm ▶ Quét ngay để lấy giá mới";
+      $("#status").textContent = s.msg || "Sẵn sàng";
+    }
+    if (s.last) {
+      $("#lastInfo").innerHTML = `${esc(s.last.ket_thuc)}<br>${s.last.so_dong} giá · ${s.last.so_loi} lỗi` +
+        (s.last.da_gui_sheet ? " · đã gửi Sheet" : "");
+      $("#bd-err").hidden = !s.last.so_loi; $("#bd-err").textContent = s.last.so_loi || "";
+    }
+    autoState.left = s.auto.left;
+    if (autoState.on !== s.auto.on || autoState.phut !== s.auto.phut) {
+      autoState.on = s.auto.on; autoState.phut = s.auto.phut; syncAutoBox();
+    }
+    $("#autoCd").textContent = s.running ? "ĐANG QUÉT" : (s.auto.on ? fmtLeft(s.auto.left) : "TẮT");
+    if (wasRunning && !s.running) {
+      toast(s.msg || "Quét xong");
+      if (page === "groups") loadGroups();
+      if (page === "list") loadList();
+      if (page === "changes") loadChanges();
+      if (page === "log") loadErrors();
+    }
+    wasRunning = s.running;
+  } catch (e) {
+    $("#status").textContent = "Mất kết nối với tool – hãy mở lại QuetGiaIPhone.exe";
+  }
+}
+
+/* ---------------------------------------------------------------- khởi động */
+(async () => {
+  try {
+    const info = await api("info");
+    $("#ver").textContent = `v${info.version} · by Duy Anh`;
+    document.title = `${info.name} v${info.version}`;
+    document.body.classList.toggle("dark", !!info.dark);
+    cfg = await api("settings");
+    setUnit(cfg.don_vi_copy || "nghin");
+    autoState = { on: !!cfg.auto_bat, phut: cfg.auto_phut || 30, left: -1 };
+    syncAutoBox();
+  } catch (e) { toast("Không kết nối được tool: " + e.message, true); }
+  go("groups");
+  poll();
+  setInterval(poll, 1500);
+})();
