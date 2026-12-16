@@ -89,3 +89,9 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
   - FPT Shop, Hoàng Hà: đọc giá bán chính sau khi bấm từng màu.
 - Nếu không mở được Edge hoặc không thấy nút màu, tool lấy 1 giá chung cho cả trang như trước và ghi lý do vào Nhật ký.
 - Gói kèm thư viện Playwright (khoảng 40 MB) để điều khiển Edge. Không phải tải thêm trình duyệt.
+
+## Bản 2.8
+- Thêm shop **Hoàng Phát 360**, xếp đầu tiên (48 link, mỗi link là một màu qua `?variant=`). Tool đọc thẳng dữ liệu sản phẩm của Haravan (`/products/<tên>.js`), có giá và tình trạng còn hàng của đúng biến thể trong link. Tên màu tiếng Anh (Night Sky, Glacier, Cosmic Orange…) tự gộp về cột tiếng Việt.
+- Trong bảng so sánh, cột Hoàng Phát 360 có tiêu đề xanh dương ★ và nền xanh nhạt.
+- Bảng nhiều shop có **thanh kéo ngang** ngay dưới tiêu đề. Cũng có thể kéo bằng chuột trên bảng, hoặc giữ Shift rồi lăn chuột. Cột "Dung lượng" luôn đứng yên khi kéo.
+- FPT Shop, Hoàng Hà: lấy giá bán chính là số tiền chữ to nhất trên trang. Bản trước có lúc lấy nhầm giá 256GB ở danh sách dung lượng.

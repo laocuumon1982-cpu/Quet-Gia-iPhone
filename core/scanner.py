@@ -82,6 +82,7 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
             queue.append((link["doi_thu"], p, p.norm(link["url"])))
 
     done, i = set(), 0
+    json_cache = {}
     try:
         while queue:
             if stop_flag and stop_flag():
@@ -96,7 +97,19 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                 progress(i, i + len([q for q in queue if q[2] not in done]), u)
             time.sleep(delay)
             sp, html, how = None, "", "nhanh"
-            if getattr(p, "browser_colors", False):
+            if getattr(p, "json_variants", False):
+                ju = p.json_url(u)
+                try:
+                    if ju not in json_cache:
+                        json_cache[ju] = get_html(ju, timeout)
+                    sp, how = p.parse_json(json_cache[ju], u), "json"
+                except Exception as e:      # noqa: BLE001
+                    err(u, f"Không đọc được dữ liệu sản phẩm: {e}")
+                    continue
+                if not sp["mau"]:
+                    err(u, "Không thấy biến thể (variant) trong link")
+                    continue
+            elif getattr(p, "browser_colors", False):
                 sp = _browser_colors(p, u, render_colors, log)
                 if sp is not None:
                     how = "edge"

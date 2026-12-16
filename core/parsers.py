@@ -372,6 +372,68 @@ class PagePrice:
         return res
 
 
+class Haravan:
+    """Web bán hàng Haravan (Hoàng Phát 360): đọc file /products/<handle>.js – có đủ giá + còn hàng của từng biến thể.
+    Link có ?variant=<id> thì chỉ lấy đúng biến thể đó (màu đó)."""
+    json_variants = True
+
+    def __init__(self, name, domain):
+        self.name, self.domain = name, domain
+
+    def is_category(self, url):
+        return False
+
+    def norm(self, u):
+        return u.strip().split("#")[0]
+
+    def product_links(self, html):
+        return []
+
+    @staticmethod
+    def json_url(url):
+        pu = urlparse(url)
+        path = pu.path.rstrip("/")
+        if path.endswith(".js"):
+            path = path[:-3]
+        return f"{pu.scheme}://{pu.netloc}{path}.js"
+
+    @staticmethod
+    def variant_id(url):
+        m = re.search(r"[?&]variant=(\d+)", url)
+        return int(m.group(1)) if m else None
+
+    def parse_json(self, data, url):
+        import json
+        if isinstance(data, str):
+            data = json.loads(data)
+        res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+        res["model"], res["dung_luong"] = split_cap(str(data.get("title", "")))
+        vid = self.variant_id(url)
+        vs = data.get("variants") or []
+        if vid is not None:
+            vs = [v for v in vs if int(v.get("id", 0)) == vid]
+        else:
+            news = [v for v in vs if "new" in str(v.get("option2", "")).lower()]
+            vs = news or vs
+        seen = set()
+        for v in vs:
+            color = str(v.get("option1") or v.get("title") or "").split("/")[0].strip()
+            if not color or color in seen:
+                continue
+            seen.add(color)
+            try:
+                price = int(round(float(v.get("price") or 0) / 100)) or None
+            except (TypeError, ValueError):
+                price = None
+            ok = bool(v.get("available", True))
+            res["mau"].append({"ten": color, "gia": price,
+                               "trang_thai": "Còn hàng" if (ok and price) else ("Hết hàng" if not ok else "Liên hệ")})
+        return res
+
+    def parse_product(self, html):
+        return {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+
+
 class Generic:
     """Đọc chung cho shop chưa có bộ đọc riêng: lấy giá từ dữ liệu sản phẩm chuẩn (JSON-LD / thẻ meta)
     mà hầu hết web bán hàng đều có. Thường chỉ ra 1 giá/trang (màu "Chung") nếu web không ghi giá từng màu."""
@@ -464,7 +526,7 @@ class Generic:
         return res
 
 
-PARSERS = [CellphoneS(), DiDongViet(), MinhTuan(),
+PARSERS = [Haravan("Hoàng Phát 360", "hoangphat360.vn"), CellphoneS(), DiDongViet(), MinhTuan(),
            PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay",), only_prefer=True),
            PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True),
            PagePrice("Hoàng Hà Mobile", "hoanghamobile.com")]

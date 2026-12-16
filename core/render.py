@@ -71,12 +71,30 @@ _PRICE_JS = r"""(label) => {
     }
     return null;
   }
+  // Không có nhãn: giá bán chính = số tiền chữ TO NHẤT gần tên máy (bỏ giá gạch ngang, giá trả góp /tháng)
   const h1 = document.querySelector('h1');
-  const body = norm(document.body.innerText);
-  let start = 0;
-  if (h1) { const i = body.indexOf(norm(h1.innerText)); if (i >= 0) start = i; }
-  const m = PR.exec(body.slice(start, start + 6000));
-  return m ? m[1] : null;
+  const top0 = h1 ? h1.getBoundingClientRect().top + window.scrollY : 0;
+  let best = null, bestSize = 0;
+  for (const e of document.querySelectorAll('body *')) {
+    const t = norm(e.innerText);
+    if (!t || t.length > 24) continue;
+    const m = /^(\d{1,3}(?:[.,]\d{3}){2,})\s*(?:đ|₫|VNĐ|vnđ)?$/.exec(t);
+    if (!m) continue;
+    if ([...e.children].some(ch => norm(ch.innerText) === t)) continue;
+    const cs = getComputedStyle(e);
+    let lt = false;
+    for (let c = e, k = 0; c && k < 3; c = c.parentElement, k++) {
+      if (/line-through/.test(getComputedStyle(c).textDecorationLine) || c.tagName === 'DEL' || c.tagName === 'S') lt = true;
+    }
+    if (lt) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 5 || r.height < 5) continue;
+    const y = r.top + window.scrollY;
+    if (h1 && (y < top0 - 250 || y > top0 + 1500)) continue;
+    const size = parseFloat(cs.fontSize) || 0;
+    if (size > bestSize + 0.5) { best = m[1]; bestSize = size; }
+  }
+  return best;
 }"""
 
 _PRICE_READY_JS = r"""() => /\d{1,3}(?:[.,]\d{3}){2,}\s*(?:đ|₫)/.test(document.body ? document.body.innerText : '')"""

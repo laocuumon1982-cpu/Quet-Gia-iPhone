@@ -78,6 +78,7 @@ async function openWeb(u) {
 }
 
 /* ---------------------------------------------------------------- bảng nhóm */
+const MY_SHOP = "Hoàng Phát 360";
 let unit = "nghin", gData = { groups: [], competitors: [], compare: [] }, view = "cmp";
 $$("#viewSeg div").forEach(d => d.onclick = () => { view = d.dataset.v; renderGroups(); });
 function setUnit(u) {
@@ -142,7 +143,7 @@ function renderGroups() {
     return `<div class="gcard"><div class="gh"><b>${esc(g.model.toUpperCase())}</b>
       <small>${esc(g.doi_thu)}</small><span class="cnt2">${n} giá</span>
       <button class="btn sm" data-g="${gi}">📋 Copy</button></div>
-      <table class="gtab">${head}${rows}</table></div>`;
+      <div class="hscroll"><table class="gtab">${head}${rows}</table></div></div>`;
   }).join("");
   bindCells();
   $$("#ggrid .gh .btn").forEach(b => b.onclick = () => {
@@ -155,14 +156,14 @@ function renderCompare() {
   const box = $("#ggrid");
   box.innerHTML = gData.compare.map((m, mi) => {
     const h1 = `<tr><th rowspan="2">Dung lượng</th>` + m.shops.map(sh =>
-      `<th class="shop" colspan="${Math.max(1, sh.colors.length)}">${esc(sh.doi_thu)}</th>`).join("") +
+      `<th class="shop${sh.doi_thu === MY_SHOP ? " mine" : ""}" colspan="${Math.max(1, sh.colors.length)}">${sh.doi_thu === MY_SHOP ? "★ " : ""}${esc(sh.doi_thu)}</th>`).join("") +
       (m.shops.length > 1 ? `<th class="best" rowspan="2">RẺ NHẤT</th>` : "") + `</tr>`;
     const h2 = `<tr>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) =>
       `<th class="${k === 0 ? "sep" : ""}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
     const body = m.caps.map(cap => {
       const best = m.best[cap];
       return `<tr><td>${esc(cap)}</td>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) => {
-        const r = (sh.cells[cap] || {})[c], i = cellInfo(r), sep = k === 0 ? " sep" : "";
+        const r = (sh.cells[cap] || {})[c], i = cellInfo(r), sep = (k === 0 ? " sep" : "") + (sh.doi_thu === MY_SHOP ? " mine" : "");
         if (!i) return `<td class="na${sep}">–</td>`;
         const txt = money(i.v, unit);
         const isb = m.shops.length > 1 && best && r.gia === best[0] && i.ok ? " isbest" : "";
@@ -173,13 +174,39 @@ function renderCompare() {
     return `<div class="gcard"><div class="gh"><b>${esc(m.model.toUpperCase())}</b>
       <small>${m.shops.map(x => esc(x.doi_thu)).join(" · ")}</small>
       <button class="btn sm" data-m="${mi}">📋 Copy</button></div>
-      <table class="gtab">${h1}${h2}${body}</table></div>`;
+      <div class="hbar" hidden><span>◀ Kéo để xem thêm shop ▶</span><input type="range" class="hslider" min="0" max="1000" value="0"></div>
+      <div class="hscroll"><table class="gtab">${h1}${h2}${body}</table></div></div>`;
   }).join("");
   bindCells();
   $$("#ggrid .gh .btn").forEach(b => b.onclick = () => copyGroups([gData.compare[+b.dataset.m].model], true));
 }
 
+function bindScroll() {
+  $$("#ggrid .gcard").forEach(card => {
+    const sc = card.querySelector(".hscroll"), bar = card.querySelector(".hbar");
+    if (!sc || !bar) return;
+    const sl = bar.querySelector(".hslider");
+    const fit = () => { const over = sc.scrollWidth - sc.clientWidth; bar.hidden = over < 4; };
+    fit(); setTimeout(fit, 200);
+    sl.oninput = () => { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * sl.value / 1000; };
+    sc.addEventListener("scroll", () => {
+      const over = sc.scrollWidth - sc.clientWidth;
+      if (over > 0) sl.value = Math.round(sc.scrollLeft * 1000 / over);
+    });
+  });
+  $$("#ggrid .hscroll").forEach(sc => {
+    let down = false, x0 = 0, l0 = 0, moved = false;
+    sc.onmousedown = e => { if (e.button) return; down = true; moved = false; x0 = e.pageX; l0 = sc.scrollLeft; };
+    sc.onmousemove = e => { if (!down) return; const dx = e.pageX - x0; if (Math.abs(dx) > 4) { moved = true; sc.classList.add("drag"); } sc.scrollLeft = l0 - dx; };
+    const up = () => { down = false; setTimeout(() => sc.classList.remove("drag"), 0); };
+    sc.onmouseup = up; sc.onmouseleave = up;
+    sc.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    sc.onwheel = e => { if (e.shiftKey && sc.scrollWidth > sc.clientWidth) { sc.scrollLeft += e.deltaY; e.preventDefault(); } };
+  });
+}
+
 function bindCells() {
+  bindScroll();
   $$("#ggrid td.p").forEach(td => {
     let tm = null;
     td.onclick = () => { clearTimeout(tm); tm = setTimeout(() => copyText(td.dataset.copy, td), 230); };

@@ -423,3 +423,22 @@ body.dark .gcard .gh .btn{color:#e5e7eb}
 .gtab a.go{color:var(--red);text-decoration:none;font-weight:800;margin-left:4px;font-size:12px}
 .gtab a.go:hover{text-decoration:underline}
 a.ulink{color:inherit;text-decoration:none} a.ulink:hover{color:var(--red);text-decoration:underline}
+
+/* thanh kéo ngang cho bảng nhiều shop */
+.gcard{max-width:100%}
+.hscroll{overflow-x:auto;overflow-y:hidden;max-width:100%;cursor:grab;padding-bottom:2px}
+.hscroll.drag{cursor:grabbing;user-select:none}
+.hscroll::-webkit-scrollbar{height:14px}
+.hscroll::-webkit-scrollbar-track{background:var(--head);border-radius:8px}
+.hscroll::-webkit-scrollbar-thumb{background:linear-gradient(#ff6b6f,#d61f23);border-radius:8px;border:3px solid var(--head)}
+.hscroll::-webkit-scrollbar-thumb:hover{background:#b3161a}
+.gtab td:first-child,.gtab tr:first-child th:first-child{position:sticky;left:0;z-index:2}
+.gtab tr:first-child th:first-child{background:var(--head)}
+.gtab th.shop.mine{background:linear-gradient(180deg,#2563eb,#1d4ed8)}
+.gtab td.mine{background:color-mix(in srgb,#2563eb 7%,transparent)}
+
+.hbar{display:flex;align-items:center;gap:12px;padding:7px 14px;background:var(--head);border-bottom:1px solid var(--border)}
+.hbar span{font-size:12px;font-weight:750;color:var(--muted);white-space:nowrap}
+.hslider{flex:1;-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;background:linear-gradient(90deg,#e5e7eb,#cbd5e1);outline:none;cursor:pointer}
+.hslider::-webkit-slider-thumb{-webkit-appearance:none;width:64px;height:20px;border-radius:10px;background:linear-gradient(#ff6b6f,#d61f23);
+  box-shadow:0 2px 0 #7d0f12,0 3px 8px rgba(214,31,35,.4);cursor:grab}

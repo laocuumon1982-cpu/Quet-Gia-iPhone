@@ -46,8 +46,56 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 7
+LINKS_VERSION = 8
 DEFAULT_LINKS = [
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400356"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400355"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-512gb-chinh-hang?variant=1174402250"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-512gb-chinh-hang?variant=1174402249"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-1tb-chinh-hang?variant=1174402551"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-1tb-chinh-hang?variant=1174402550"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-2tb-chinh-hang?variant=1174402683"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-2tb-chinh-hang?variant=1174402682"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-256gb?variant=1174369392"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-256gb?variant=1174397125"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-256gb?variant=1174397126"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-256gb?variant=1174397127"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-512gb?variant=1174369408"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-512gb?variant=1174397268"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-512gb?variant=1174397269"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-512gb?variant=1174397270"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-1tb?variant=1177352984"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-1tb?variant=1177352985"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-1tb?variant=1177352982"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-1tb?variant=1177352983"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-2tb?variant=1177353207"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-2tb?variant=1177353206"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-2tb?variant=1177353208"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-max-2tb?variant=1177353205"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-256gb?variant=1174369388"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-256gb?variant=1174397419"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-256gb?variant=1174397420"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-256gb?variant=1174397421"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-512gb?variant=1174369389"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-512gb?variant=1174397934"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-512gb?variant=1174397935"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-512gb?variant=1174397936"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174369390"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174398327"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174398328"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398418"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398419"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398420"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398421"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-max-256gb-vn-a?variant=1158951235"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-max-512gb-vn-a?variant=1161342109"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-max-1tb-vn-a?variant=1161342363"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-max-2tb-vn-a?variant=1161342473"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-256gb-vn-a?variant=1158960110"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-512gb-vn-a?variant=1158960605"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-pro-1tb-vn-a?variant=1158960934"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-256gb-vn-a?variant=1158970105"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-17-512gb-vn-a?variant=1158970242"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-1tb.html"),
@@ -197,9 +245,12 @@ class DB:
         if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0 or not ver or int(ver[0]) < LINKS_VERSION:
             # Cập nhật danh sách link CellphoneS mặc định (giữ link đối thủ khác bạn đã thêm)
             # xoá toàn bộ link cũ của các shop có sẵn, nạp lại danh sách mới
-            for dom in ("cellphones.com.vn", "didongviet.vn", "minhtuanmobile.com", "24hstore.vn",
+            for dom in ("hoangphat360.vn", "cellphones.com.vn", "didongviet.vn", "minhtuanmobile.com", "24hstore.vn",
                         "fptshop.com.vn", "hoanghamobile.com"):
                 self.con.execute("DELETE FROM links WHERE url LIKE ?", (f"%{dom}%",))
+            # Hoàng Phát 360 (shop của Duy Anh) luôn đứng đầu
+            self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES('Hoàng Phát 360',"
+                             "(SELECT COALESCE(MIN(thu_tu),0)-1 FROM shops))")
             for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile", "24hStore", "FPT Shop", "Hoàng Hà Mobile"):
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
