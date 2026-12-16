@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 8
+LINKS_VERSION = 9
 DEFAULT_LINKS = [
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400356"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400355"),
@@ -83,6 +83,7 @@ DEFAULT_LINKS = [
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174369390"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174398327"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174398328"),
+    ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-1tb?variant=1174398329"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398418"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398419"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-18-pro-2tb-chinh-hang?variant=1174398420"),
@@ -260,6 +261,7 @@ class DB:
                              "OR mau GLOB '*[0-9]TB*' OR mau GLOB '*[0-9] GB*' OR mau GLOB '*[0-9] TB*'")
         # nhãn khuyến mãi bị đọc nhầm thành màu ở bản cũ
         self.con.execute("DELETE FROM prices WHERE lower(mau) LIKE '%flash%' OR lower(mau) LIKE '%sale%'")
+        self.con.execute("DELETE FROM prices WHERE dung_luong IS NULL OR dung_luong=''")   # dòng thiếu dung lượng (bản cũ)
         self.con.commit()
 
     def _backup(self):

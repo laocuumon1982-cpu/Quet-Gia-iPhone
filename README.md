@@ -103,3 +103,9 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Edge ẩn chặn ảnh, font, video, quảng cáo, thống kê và chat. Sau khi bấm màu, tool đọc giá ngay khi giá đứng yên thay vì chờ cố định 1,3 giây.
 - Hoàng Phát 360: mỗi sản phẩm chỉ tải dữ liệu một lần, dùng chung cho mọi màu.
 - Nhật ký ghi tổng thời gian mỗi lần quét.
+
+## Bản 2.9.1
+- Sửa dòng thừa "–" không có dung lượng: trang gốc của Hoàng Hà (vd `/iphone-18-pro`) không ghi dung lượng trong tên máy. Giờ tool lấy dung lượng từ link, link không có thì mặc định 256GB. Dữ liệu sai cũ tự xoá.
+- Thêm nút **phóng to / thu nhỏ** bảng giá (− 100% +). Có thể dùng Ctrl + lăn chuột; bấm vào số % để về 100%. Mức phóng to được lưu lại.
+- Bỏ thanh "Kéo để xem thêm shop", giữ thanh cuộn ngang ở đáy bảng.
+- Nạp lại link Hoàng Phát 360 (49 link, sửa link 18 Pro 1TB bị trùng).

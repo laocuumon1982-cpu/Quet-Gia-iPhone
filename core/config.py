@@ -26,6 +26,7 @@ DEFAULTS = {
         "17 Pro Max / 17 Pro": "Cam Vũ Trụ|Cam|Orange, Xanh Đậm|Xanh Đen|Xanh|Blue, Bạc|Silver",
         "17": "Đen|Black, Trắng|White, Xanh Lam Khói|Xanh Lam|Lam|Mist Blue, Tím Oải Hương|Tím|Lavender, Xanh Lá Xô Thơm|Xanh Lá|Xô Thơm|Sage",
     },
+    "zoom": 1.0,                     # Phóng to bảng giá (0.5 – 1.6)
     "dark": False,
 }
 

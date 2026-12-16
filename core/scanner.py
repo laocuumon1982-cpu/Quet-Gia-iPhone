@@ -140,6 +140,11 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                 with lock:
                     counter["n"] += len(new)
                 queue.extend((p, lk) for lk in new)
+        if not sp.get("dung_luong"):
+            # trang gốc không ghi dung lượng trong tên (vd Hoàng Hà "iPhone 18 Pro - Chính hãng") -> lấy từ link
+            import re as _re
+            m = _re.search(r"(\d+)\s*-?(gb|tb)\b", u, _re.I)
+            sp["dung_luong"] = (m.group(1) + m.group(2)).upper() if m else "256GB"
         if not sp["mau"]:
             err(u, f"Không đọc được giá theo màu (trang dài {len(html)} ký tự)")
             return

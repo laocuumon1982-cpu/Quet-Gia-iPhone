@@ -174,7 +174,6 @@ function renderCompare() {
     return `<div class="gcard"><div class="gh"><b>${esc(m.model.toUpperCase())}</b>
       <small>${m.shops.map(x => esc(x.doi_thu)).join(" · ")}</small>
       <button class="btn sm" data-m="${mi}">📋 Copy</button></div>
-      <div class="hbar" hidden><span>◀ Kéo để xem thêm shop ▶</span><input type="range" class="hslider" min="0" max="1000" value="0"></div>
       <div class="hscroll"><table class="gtab">${h1}${h2}${body}</table></div></div>`;
   }).join("");
   bindCells();
@@ -182,18 +181,6 @@ function renderCompare() {
 }
 
 function bindScroll() {
-  $$("#ggrid .gcard").forEach(card => {
-    const sc = card.querySelector(".hscroll"), bar = card.querySelector(".hbar");
-    if (!sc || !bar) return;
-    const sl = bar.querySelector(".hslider");
-    const fit = () => { const over = sc.scrollWidth - sc.clientWidth; bar.hidden = over < 4; };
-    fit(); setTimeout(fit, 200);
-    sl.oninput = () => { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * sl.value / 1000; };
-    sc.addEventListener("scroll", () => {
-      const over = sc.scrollWidth - sc.clientWidth;
-      if (over > 0) sl.value = Math.round(sc.scrollLeft * 1000 / over);
-    });
-  });
   $$("#ggrid .hscroll").forEach(sc => {
     let down = false, x0 = 0, l0 = 0, moved = false;
     sc.onmousedown = e => { if (e.button) return; down = true; moved = false; x0 = e.pageX; l0 = sc.scrollLeft; };
@@ -242,6 +229,21 @@ async function copyGroups(models, cmp) {
   } catch (e) { toast(e.message, true); }
 }
 $("#bCopyAll").onclick = () => copyGroups(null);
+
+/* ---- phóng to / thu nhỏ bảng giá */
+let zoom = 1;
+function setZoom(z, save = true) {
+  zoom = Math.max(0.5, Math.min(1.6, Math.round(z * 10) / 10));
+  $("#ggrid").style.zoom = zoom;
+  $("#zLbl").textContent = Math.round(zoom * 100) + "%";
+  if (save) api("save_settings", { zoom }).catch(() => {});
+}
+$("#zOut").onclick = () => setZoom(zoom - 0.1);
+$("#zIn").onclick = () => setZoom(zoom + 0.1);
+$("#zLbl").onclick = () => setZoom(1);
+document.querySelector(".gwrap").addEventListener("wheel", e => {
+  if (e.ctrlKey) { e.preventDefault(); setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1)); }
+}, { passive: false });
 $("#bCsv").onclick = async () => {
   try { const p = await api("export_csv"); toast("Đã xuất: " + p); } catch (e) { toast(e.message, true); }
 };
@@ -544,6 +546,7 @@ async function poll() {
     document.body.classList.toggle("dark", !!info.dark);
     cfg = await api("settings");
     setUnit(cfg.don_vi_copy || "nghin");
+    setZoom(cfg.zoom || 1, false);
     autoState = { on: !!cfg.auto_bat, phut: cfg.auto_phut || 30, left: -1 };
     syncAutoBox();
   } catch (e) { toast("Không kết nối được tool: " + e.message, true); }
