@@ -9,7 +9,7 @@ import html as _html
 import re
 from urllib.parse import urljoin, urlparse
 
-PRICE_RE = re.compile(r"^\d{1,3}(?:\.\d{3}){2,}\s*[đ₫]$")
+PRICE_RE = re.compile(r"^\d{1,3}(?:[.,]\d{3}){2,}\s*[đ₫]$")
 NOT_COLOR = re.compile(r"flash|sale|giá sốc|online|độc quyền|trả góp|giảm|ưu đãi|%|hot|mới về|chính hãng|bảo hành", re.I)
 OUT_RE = re.compile(r"(giá liên hệ|liên hệ|hết hàng|tạm hết|ngừng kinh doanh|đặt trước|sắp về|sắp có hàng|ngừng bán)", re.I)
 CAP_RE = re.compile(r"(\d+)\s?(GB|TB)\b", re.I)
@@ -236,6 +236,85 @@ class DiDongViet:
         return res
 
 
+class MinhTuan:
+    """minhtuanmobile.com: nút dung lượng (kèm giá) rồi "Màu sắc" gồm các ô <tên màu, giá> (giá dạng 31,490,000đ).
+    Trang ghi "Đăng ký nhận thông tin khi có hàng" = màu đang chọn (dấu ✓) hết hàng."""
+    name = "Minh Tuấn Mobile"
+    domain = "minhtuanmobile.com"
+    base = "https://minhtuanmobile.com/"
+    STOP = re.compile(r"khuyến mãi|ưu đãi|mua ngay|đặt hàng|đăng ký|thêm giỏ|trả góp|thông số|học sinh", re.I)
+
+    def is_category(self, url):
+        return urlparse(url).path.startswith("/dien-thoai/")
+
+    def norm(self, u):
+        u = urljoin(self.base, u.strip()).split("?")[0].split("#")[0]
+        return u if u.endswith("/") or u.endswith(".html") else u + "/"
+
+    def product_links(self, html):
+        out = []
+        for m in re.finditer(r'href="(https://minhtuanmobile\.com/iphone-[a-z0-9-]+/)"', html, re.I):
+            u = self.norm(m.group(1))
+            if u not in out:
+                out.append(u)
+        return out
+
+    def parse_product(self, html):
+        res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
+        if not html:
+            return res
+        h1 = re.search(r"<h1[^>]*>([\s\S]*?)</h1>", html, re.I)
+        title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", h1.group(1)))).strip() if h1 else ""
+        res["model"], res["dung_luong"] = split_cap(title)
+
+        # link các dung lượng: các nút ngay trước chữ "Màu sắc" (sau "Giá bán")
+        i_gb = html.find("Giá bán")
+        i_ms = html.find("Màu sắc", i_gb) if i_gb >= 0 else -1
+        if 0 <= i_gb < i_ms:
+            for m in re.finditer(r'href="([^"]+)"', html[i_gb:i_ms], re.I):
+                u = self.norm(m.group(1))
+                if re.match(r"https://minhtuanmobile\.com/iphone-[a-z0-9-]+/$", u) and u not in res["link_dung_luong"]:
+                    res["link_dung_luong"].append(u)
+
+        het = re.search(r"nhận thông tin khi có hàng|tạm hết hàng", html, re.I) is not None
+        t = text_tokens(html)
+        best = []
+        for st in [i for i, x in enumerate(t) if x == "Màu sắc"]:
+            cur, colors, tick = None, [], False
+            for x in t[st + 1:st + 40]:
+                if self.STOP.search(x) or x in ("Màu sắc", "Giá bán"):
+                    break
+                if x in ("✓", "✔"):
+                    tick = True
+                    continue
+                if PRICE_RE.match(x):
+                    if cur is not None and cur["gia"] is None:
+                        cur["gia"] = money(x)
+                    continue
+                if OUT_RE.search(x) and len(x) < 30:
+                    if cur is not None:
+                        cur["trang_thai"] = x[0].upper() + x[1:]
+                    continue
+                if NOT_COLOR.search(x):
+                    continue
+                if len(x) <= 30 and not re.match(r"[\d\-+%]", x):
+                    cur = {"ten": x, "gia": None, "trang_thai": "Còn hàng", "_chon": tick}
+                    tick = False
+                    colors.append(cur)
+            colors = [c for c in colors if c["gia"] is not None and not CAP_RE.search(c["ten"])
+                      and not re.match(r"(?i)iphone", c["ten"])]
+            if len(colors) > len(best):
+                best = colors
+        if het and best:
+            chon = [c for c in best if c.get("_chon")] or best[:1]
+            for c in chon:
+                c["trang_thai"] = "Hết hàng"
+        for c in best:
+            c.pop("_chon", None)
+        res["mau"] = best
+        return res
+
+
 class Generic:
     """Đọc chung cho shop chưa có bộ đọc riêng: lấy giá từ dữ liệu sản phẩm chuẩn (JSON-LD / thẻ meta)
     mà hầu hết web bán hàng đều có. Thường chỉ ra 1 giá/trang (màu "Chung") nếu web không ghi giá từng màu."""
@@ -328,7 +407,7 @@ class Generic:
         return res
 
 
-PARSERS = [CellphoneS(), DiDongViet()]
+PARSERS = [CellphoneS(), DiDongViet(), MinhTuan()]
 GENERIC = Generic()
 
 

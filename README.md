@@ -58,3 +58,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.3.1
 - Tắt thông báo "Dịch trang" của Edge trên cửa sổ tool.
 - Cột **RẺ NHẤT** chỉ ghi khi có shop thật sự rẻ hơn. Dung lượng mà các shop cùng giá thì để trống, không tô viền. Model chỉ có 1 shop thì ẩn hẳn cột này.
+
+## Bản 2.4
+- Thêm **bộ đọc riêng cho Minh Tuấn Mobile**: lấy giá từng màu (giá dạng 31,490,000đ). Trang có nút "Đăng ký nhận thông tin khi có hàng" thì màu đang chọn được ghi là Hết hàng.
+- Xoá hết link cũ, nạp lại: CellphoneS 19, Di Động Việt 19, Minh Tuấn Mobile 21.

@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 4
+LINKS_VERSION = 5
 DEFAULT_LINKS = [
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
     ("CellphoneS", "https://cellphones.com.vn/iphone-duo-512gb.html"),
@@ -86,6 +86,27 @@ DEFAULT_LINKS = [
     ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-512gb.html"),
     ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-pro-1tb.html"),
     ("Di Động Việt", "https://didongviet.vn/dien-thoai/iphone-17-256gb.html"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-duo/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-duo-512gb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-duo-1tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-duo-2tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-max/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-max-512gb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-max-1tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-max-2tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-512gb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-1tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-18-pro-2tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-max/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-max-512gb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-max-1tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-max-2tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-512gb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-pro-1tb/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-25091002335142/"),
+    ("Minh Tuấn Mobile", "https://minhtuanmobile.com/iphone-17-512gb-25091002375661/"),
 ]
 
 
@@ -110,8 +131,10 @@ class DB:
         ver = self.con.execute("SELECT v FROM meta WHERE k='links_version'").fetchone()
         if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0 or not ver or int(ver[0]) < LINKS_VERSION:
             # Cập nhật danh sách link CellphoneS mặc định (giữ link đối thủ khác bạn đã thêm)
-            self.con.execute("DELETE FROM links WHERE url LIKE '%cellphones.com.vn%' OR url LIKE '%didongviet.vn%'")
-            for shop in ("CellphoneS", "Di Động Việt"):
+            # xoá toàn bộ link cũ của các shop có sẵn, nạp lại danh sách mới
+            self.con.execute("DELETE FROM links WHERE url LIKE '%cellphones.com.vn%' OR url LIKE '%didongviet.vn%' "
+                             "OR url LIKE '%minhtuanmobile.com%'")
+            for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile"):
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
             self.con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES('links_version',?)", (str(LINKS_VERSION),))
