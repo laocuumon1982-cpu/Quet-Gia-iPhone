@@ -268,6 +268,8 @@ class DB:
             if urls and not self.con.execute("SELECT 1 FROM links WHERE url LIKE ? LIMIT 1", (f"%{dom}%",)).fetchone():
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
                 self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", [(shop, u) for u in urls])
+        # nút khác bị đọc nhầm thành màu (Di Động Việt bản 2.9.8)
+        self.con.execute("DELETE FROM prices WHERE lower(mau) IN ('xem chi tiết','làm mới mã kiểm tra','đăng ký')")
         # nhãn khuyến mãi bị đọc nhầm thành màu ở bản cũ
         self.con.execute("DELETE FROM prices WHERE lower(mau) LIKE '%flash%' OR lower(mau) LIKE '%sale%'")
         self.con.execute("DELETE FROM prices WHERE dung_luong IS NULL OR dung_luong=''")   # dòng thiếu dung lượng (bản cũ)

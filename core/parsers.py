@@ -244,6 +244,12 @@ class DiDongViet:
         res["mau"] = best
         return res
 
+    JUNK = re.compile(r"xem|chi tiết|đăng ký|đăng nhập|kiểm tra|làm mới|\bmã\b|gửi|đóng|so sánh|chia sẻ|mua|giỏ|"
+                      r"trả góp|thông số|bảo hành|tư vấn|gọi|nhận tin|thông báo|xác nhận|hủy|huỷ|tiếp|quay lại", re.I)
+    COLOR_WORD = re.compile(r"đỏ|xanh|bạc|đen|trắng|tím|cam|vàng|hồng|xám|titan|trời đêm|ánh sao|băng thanh|burgundy|"
+                            r"glacier|oải hương|xô thơm|lavender|sage|night|star|silver|black|white|blue|orange|gold|"
+                            r"natural|desert|green|pink|purple|gr[ae]y|teal|ultramarine", re.I)
+
     @staticmethod
     def _attr(tag_html, name):
         m = re.search(r'\b' + name + r'="([^"]*)"', tag_html, re.I)
@@ -281,6 +287,10 @@ class DiDongViet:
                 name = re.sub(r"\d{1,3}(?:[.,]\d{3}){2,}\s*[đ₫]?", "", al).strip()
             if not name or name in seen or re.match(r"(?i)iphone", name) or CAP_RE.search(name):
                 continue
+            if self.JUNK.search(name):          # nút khác trong khung: "Xem chi tiết", "Làm mới mã kiểm tra", "Đăng ký"…
+                continue
+            if price is None and not self.COLOR_WORD.search(name):
+                continue                         # nút không giá thì phải đúng là tên màu mới ghi "Liên hệ"
             seen.add(name)
             st = next((x for x in toks if OUT_RE.search(x) and len(x) < 30), None)
             c = {"ten": name, "gia": price, "trang_thai": "Còn hàng"}

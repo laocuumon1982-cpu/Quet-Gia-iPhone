@@ -137,3 +137,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Bảng giá theo nhóm: hàng **Quét shop** – tích chọn shop muốn quét (lưu trong config.json `shop_khong_quet`). Shop bỏ tích không quét, giá cũ vẫn giữ trên bảng.
 - Di Động Việt: giá từng màu lấy trong chính nút màu (tên màu đọc cả khi web rút gọn "Trắng Ánh ...").
 - Nút **⟳ Kiểm tra cập nhật** (góc trên trái): tải bản mới từ GitHub Releases, tự đóng – chép đè – mở lại; giữ data.db, config.json, thư mục Cấu hình.
+
+## Bản 2.9.9
+- Di Động Việt: bỏ các cột thừa "Xem chi tiết", "Làm mới mã kiểm tra", "Đăng ký" (nút khác bị đọc nhầm thành màu). Nút không có giá chỉ được tính là màu khi đúng là tên màu (khi đó ghi "Liên hệ"). Xoá luôn dữ liệu sai đã lưu.
