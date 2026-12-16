@@ -109,3 +109,8 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Thêm nút **phóng to / thu nhỏ** bảng giá (− 100% +). Có thể dùng Ctrl + lăn chuột; bấm vào số % để về 100%. Mức phóng to được lưu lại.
 - Bỏ thanh "Kéo để xem thêm shop", giữ thanh cuộn ngang ở đáy bảng.
 - Nạp lại link Hoàng Phát 360 (49 link, sửa link 18 Pro 1TB bị trùng).
+
+## Bản 2.9.2
+- Hoàng Phát 360: mỗi sản phẩm (mỗi dung lượng) lấy **đủ tất cả màu** kèm giá riêng từng màu, dù chỉ dán 1 link (vd 17 Pro Max, 17 Pro, 17).
+  - Mỗi màu chọn 1 bản theo thứ tự: bản có mã trong link bạn dán, rồi bản "New"/"Chưa active", rồi bản đầu tiên.
+  - Mỗi sản phẩm chỉ tải dữ liệu 1 lần.

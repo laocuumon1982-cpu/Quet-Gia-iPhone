@@ -374,7 +374,7 @@ class PagePrice:
 
 class Haravan:
     """Web bán hàng Haravan (Hoàng Phát 360): đọc file /products/<handle>.js – có đủ giá + còn hàng của từng biến thể.
-    Link có ?variant=<id> thì chỉ lấy đúng biến thể đó (màu đó)."""
+    Mỗi sản phẩm (mỗi dung lượng) lấy đủ tất cả màu, dù chỉ dán 1 link."""
     json_variants = True
 
     def __init__(self, name, domain):
@@ -402,25 +402,37 @@ class Haravan:
         m = re.search(r"[?&]variant=(\d+)", url)
         return int(m.group(1)) if m else None
 
-    def parse_json(self, data, url):
+    NEW_WORDS = ("new", "mới", "chưa active", "chua active", "nguyên seal", "fullbox")
+
+    def parse_json(self, data, url, linked_ids=None):
+        """Lấy ĐỦ các màu của sản phẩm. Mỗi màu chọn 1 biến thể: biến thể có trong link bạn dán > bản New / Chưa active
+        > bản đầu tiên. (Màu là option có giá trị khác nhau giữa các biến thể, thường là option1 'Màu sắc'.)"""
         import json
         if isinstance(data, str):
             data = json.loads(data)
         res = {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
         res["model"], res["dung_luong"] = split_cap(str(data.get("title", "")))
+        linked = set(linked_ids or [])
         vid = self.variant_id(url)
-        vs = data.get("variants") or []
         if vid is not None:
-            vs = [v for v in vs if int(v.get("id", 0)) == vid]
-        else:
-            news = [v for v in vs if "new" in str(v.get("option2", "")).lower()]
-            vs = news or vs
-        seen = set()
+            linked.add(vid)
+        vs = data.get("variants") or []
+        # option nào là màu: tên option chứa "màu"/"color", không thì option1
+        names = [str(o.get("name", o) if isinstance(o, dict) else o).lower() for o in (data.get("options") or [])]
+        ci = next((i for i, n in enumerate(names) if "màu" in n or "color" in n or "colour" in n), 0)
+        key = f"option{ci + 1}"
+        by_color = {}
         for v in vs:
-            color = str(v.get("option1") or v.get("title") or "").split("/")[0].strip()
-            if not color or color in seen:
-                continue
-            seen.add(color)
+            color = str(v.get(key) or v.get("option1") or v.get("title") or "").split("/")[0].strip()
+            if color:
+                by_color.setdefault(color, []).append(v)
+
+        def score(v):
+            txt = " ".join(str(v.get(f"option{k}") or "") for k in (1, 2, 3)).lower()
+            return (int(v.get("id", 0)) in linked, any(w in txt for w in self.NEW_WORDS), bool(v.get("available")))
+
+        for color, lst in by_color.items():
+            v = max(lst, key=score)
             try:
                 price = int(round(float(v.get("price") or 0) / 100)) or None
             except (TypeError, ValueError):

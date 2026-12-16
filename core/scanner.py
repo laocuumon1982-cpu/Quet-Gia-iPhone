@@ -84,6 +84,25 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                 err(link["url"], str(e))
         else:
             g.append((p, p.norm(link["url"])))
+    # Haravan: gom các mã biến thể (variant) đã dán theo từng sản phẩm; mỗi sản phẩm chỉ quét 1 lần
+    linked_ids = {}
+    for items in groups.values():
+        for p, u in items:
+            if getattr(p, "json_variants", False):
+                vid = p.variant_id(u)
+                linked_ids.setdefault(p.json_url(u), set())
+                if vid is not None:
+                    linked_ids[p.json_url(u)].add(vid)
+    for k in list(groups):
+        seen_j, keep = set(), []
+        for p, u in groups[k]:
+            if getattr(p, "json_variants", False):
+                ju = p.json_url(u)
+                if ju in seen_j:
+                    continue
+                seen_j.add(ju)
+            keep.append((p, u))
+        groups[k] = keep
     counter["n"] = sum(len(v) for v in groups.values())
 
     def claim(u):
@@ -107,7 +126,7 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                     data = get_html(ju, timeout)
                     with lock:
                         json_cache[ju] = data
-                sp, how = p.parse_json(data, u), "json"
+                sp, how = p.parse_json(data, u, linked_ids.get(ju)), "json"
             except Exception as e:          # noqa: BLE001
                 err(u, f"Không đọc được dữ liệu sản phẩm: {e}")
                 return
