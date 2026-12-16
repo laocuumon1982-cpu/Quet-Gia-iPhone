@@ -79,6 +79,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.6
 - Thêm 3 shop, mỗi shop 21 link: **24hStore**, **FPT Shop**, **Hoàng Hà Mobile**.
 - 3 shop này chỉ ghi **1 giá cho mỗi dung lượng** (mọi màu cùng giá), nên mỗi shop chỉ có 1 cột **"Giá chung"** trong bảng so sánh.
-  - 24hStore: lấy "Giá Mua Ngay"; không có thì lấy "Giá DEAL Sốc".
+  - 24hStore: CHỈ lấy "Giá Mua Ngay" (không lấy Giá Thu Cũ / DEAL Sốc); trang không có Giá Mua Ngay thì ghi "Liên hệ".
   - Hoàng Hà: lấy giá ở nút dung lượng đang xem.
   - FPT Shop: link giữ nguyên `?sku=…`, vì mỗi sku là một dung lượng.

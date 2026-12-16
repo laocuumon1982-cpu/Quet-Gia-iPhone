@@ -316,8 +316,9 @@ class PagePrice:
     Ghi 1 dòng màu "Giá chung". Không thấy giá -> "Liên hệ"."""
     COLOR = "Giá chung"
 
-    def __init__(self, name, domain, prefer=(), keep_query=False):
+    def __init__(self, name, domain, prefer=(), keep_query=False, only_prefer=False):
         self.name, self.domain, self.prefer, self.keep_query = name, domain, prefer, keep_query
+        self.only_prefer = only_prefer          # True: chỉ lấy giá có nhãn, không lấy giá khác
 
     def is_category(self, url):
         return False
@@ -340,9 +341,10 @@ class PagePrice:
         start = next((i for i, x in enumerate(t) if title and x == title), 0)
         price = None
         # 1) giá có nhãn riêng của shop (vd 24hStore: "Giá DEAL Sốc")
+        norm = lambda x: " ".join(x.replace("\xa0", " ").split()).lower()
         for lab in self.prefer:
-            for i in range(start, len(t)):
-                if t[i].lower() == lab.lower():
+            for i in range(0, len(t)):
+                if norm(t[i]) == norm(lab) or (len(t[i]) < 30 and norm(lab) in norm(t[i])):
                     price = next((money(x) for x in t[i + 1:i + 4] if PRICE_RE.match(x)), None)
                     if price:
                         break
@@ -350,6 +352,9 @@ class PagePrice:
                 break
         # 2) nút dung lượng đang xem kèm giá (vd Hoàng Hà: "1TB  58.490.000đ")
         cap = res["dung_luong"].replace(" ", "").upper()
+        if self.only_prefer:
+            res["mau"].append({"ten": self.COLOR, "gia": price, "trang_thai": "Còn hàng" if price else "Liên hệ"})
+            return res
         if not price and cap:
             for i in range(start, min(len(t), start + 400)):
                 if t[i].replace(" ", "").upper() == cap:
@@ -456,7 +461,7 @@ class Generic:
 
 
 PARSERS = [CellphoneS(), DiDongViet(), MinhTuan(),
-           PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay", "Giá DEAL Sốc")),
+           PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay",), only_prefer=True),
            PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True),
            PagePrice("Hoàng Hà Mobile", "hoanghamobile.com")]
 GENERIC = Generic()
