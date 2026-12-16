@@ -54,3 +54,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Trong bảng giá: **bấm đúp** một ô giá để mở trang web của máy đó. Dấu ↗ cạnh dung lượng cũng mở trang web.
 - Di Động Việt: bỏ nhãn "Flash Sale" bị đọc nhầm thành màu, và tự xoá dữ liệu sai cũ.
 - **Thứ tự màu đồng bộ cho mọi shop**: Đỏ, Cam, Xanh, Bạc, Đen (sửa được trong Cài đặt). "Xanh Đậm" và "Băng Thanh" tính là Xanh.
+
+## Bản 2.3.1
+- Tắt thông báo "Dịch trang" của Edge trên cửa sổ tool.
+- Cột **RẺ NHẤT** chỉ ghi khi có shop thật sự rẻ hơn. Dung lượng mà các shop cùng giá thì để trống, không tô viền. Model chỉ có 1 shop thì ẩn hẳn cột này.

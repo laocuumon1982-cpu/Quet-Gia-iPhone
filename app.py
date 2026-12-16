@@ -99,6 +99,28 @@ def find_edge():
     return next((c for c in cands if os.path.exists(c)), None)
 
 
+def _no_translate(prof):
+    """Tắt hẳn gợi ý "Dịch trang" của Edge cho cửa sổ tool (ghi vào hồ sơ riêng của tool)."""
+    try:
+        d = os.path.join(prof, "Default")
+        os.makedirs(d, exist_ok=True)
+        f = os.path.join(d, "Preferences")
+        data = {}
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                data = json.load(fh)
+        data.setdefault("translate", {})["enabled"] = False
+        data.setdefault("translate_blocked_languages", [])
+        for lang in ("vi", "en"):
+            if lang not in data["translate_blocked_languages"]:
+                data["translate_blocked_languages"].append(lang)
+        data.setdefault("intl", {})["accept_languages"] = "vi,en"
+        with open(f, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+    except Exception:            # noqa: BLE001
+        pass
+
+
 def open_window(url):
     """Mở giao diện trong cửa sổ riêng (Edge chế độ app – không thanh địa chỉ). Trả về tiến trình hoặc None."""
     import subprocess
@@ -108,8 +130,10 @@ def open_window(url):
         return None
     from core.paths import data_path
     prof = data_path("ui_profile")
+    _no_translate(prof)
     args = [exe, f"--app={url}", f"--user-data-dir={prof}", "--window-size=1440,900",
-            "--no-first-run", "--no-default-browser-check", "--disable-features=Translate"]
+            "--no-first-run", "--no-default-browser-check", "--lang=vi",
+            "--disable-features=Translate,TranslateUI,msEdgeTranslate,msTranslateOnLoad,EdgeTranslate"]
     try:
         return subprocess.Popen(args, creationflags=0x08000000 if os.name == "nt" else 0)
     except Exception:            # noqa: BLE001

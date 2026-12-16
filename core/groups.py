@@ -121,11 +121,19 @@ def build_compare(rows, shop_order=None):
         m["caps"] = sorted(m.pop("_caps"), key=cap_value)
         m["best"] = {}
         for cap in m["caps"]:
-            best = None
+            mins = {}                                   # giá thấp nhất (còn hàng) của từng shop
             for s in m["shops"]:
                 for r in s["cells"].get(cap, {}).values():
-                    if r and r["gia"] and r["trang_thai"] == "Còn hàng" and (best is None or r["gia"] < best[0]):
-                        best = (r["gia"], s["doi_thu"])
+                    if r and r["gia"] and r["trang_thai"] == "Còn hàng":
+                        if s["doi_thu"] not in mins or r["gia"] < mins[s["doi_thu"]]:
+                            mins[s["doi_thu"]] = r["gia"]
+            best = None
+            if mins:
+                low = min(mins.values())
+                who = [sh for sh, v in mins.items() if v == low]
+                # các shop đều cùng giá -> không ghi "rẻ nhất"
+                if len(mins) > 1 and len(who) < len(mins):
+                    best = (low, ", ".join(who))
             m["best"][cap] = best
     return models
 
@@ -133,15 +141,17 @@ def build_compare(rows, shop_order=None):
 def compare_to_cells(m, unit="nghin"):
     """Bảng so sánh 1 model -> hàng ô cho copy (có gộp ô tên shop)."""
     shops = m["shops"]
-    total = 1 + sum(max(1, len(s["colors"])) for s in shops) + 1
+    show_best = len(shops) > 1
+    total = 1 + sum(max(1, len(s["colors"])) for s in shops) + (1 if show_best else 0)
     rows = [[{"text": m["model"].upper(), "bold": True, "bg": "#595959", "fg": "#ffffff", "span": total}]]
     r1 = [{"text": "Dung lượng", "bold": True, "bg": "#a6a6a6", "fg": "#ffffff"}]
     r2 = [{"text": "", "bg": "#a6a6a6"}]
     for s in shops:
         r1.append({"text": s["doi_thu"], "bold": True, "bg": "#7f7f7f", "fg": "#ffffff", "span": max(1, len(s["colors"]))})
         r2 += [{"text": c.upper(), "bold": True, "bg": "#d9d9d9"} for c in (s["colors"] or [""])]
-    r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff"})
-    r2.append({"text": "", "bg": "#16a34a"})
+    if show_best:
+        r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff"})
+        r2.append({"text": "", "bg": "#16a34a"})
     rows += [r1, r2]
     for cap in m["caps"]:
         best = m["best"].get(cap)
@@ -154,6 +164,7 @@ def compare_to_cells(m, unit="nghin"):
                 is_best = bool(len(shops) > 1 and best and r and ok and r["gia"] == best[0])
                 row.append({"text": fmt_price(v, unit) if r else "", "red": not ok, "bold": True,
                             "bg": "#dcf3e3" if is_best else None})
-        row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True, "fg": "#15803d"})
+        if show_best:
+            row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True, "fg": "#15803d"})
         rows.append(row)
     return rows
