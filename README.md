@@ -154,3 +154,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.13
 - Hoàng Hà Mobile: lấy giá chữ to dưới chữ "Giá bán" trong khung nền xanh nhạt (không lấy giá trên nút dung lượng, giá trả góp).
 - Cập nhật: kiểm tra trình cài có thực sự chạy; nếu bị chặn thì KHÔNG tắt tool, báo lỗi + nút mở trang tải bản mới. Ghi capnhat.log ngay từ lúc gọi trình cài.
+
+## Bản 2.9.14
+- Trang chặn "Bạn thao tác quá nhanh!" (Hoàng Hà) không còn bị lưu thành 1 nhóm máy: tool nhận ra, chờ 8/16/24 giây rồi quét lại trang đó (tối đa 3 lần); vẫn bị chặn thì giữ giá cũ. Xoá dữ liệu sai đã lưu.
+- Hoàng Hà quét chậm lại cho đỡ bị chặn: 1 Edge ẩn, nghỉ 2,5 giây giữa 2 trang.

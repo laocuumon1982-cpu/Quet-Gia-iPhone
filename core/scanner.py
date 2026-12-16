@@ -14,6 +14,17 @@ from .fetch import FetchError, get_html
 from .parsers import parser_for
 
 
+import re as _re_b
+# Trang chặn vì vào quá nhanh / chống bot -> không lưu, chờ rồi quét lại
+BLOCK_RE = _re_b.compile(r"thao tác quá nhanh|THAO TÁC QUÁ NHANH|quá nhiều yêu cầu|too many requests|access denied|"
+                         r"just a moment|verify you are human|attention required|request blocked", _re_b.I)
+
+
+def _blocked(sp, html=""):
+    return bool(BLOCK_RE.search((sp or {}).get("model", "") or "")) or bool(html and BLOCK_RE.search(html[:20000])
+                                                                       and not (sp or {}).get("mau"))
+
+
 def _has_price(sp):
     return any(m["gia"] for m in sp["mau"]) or any(m["trang_thai"] not in ("Còn hàng", "Không hiện giá")
                                                    for m in sp["mau"])
@@ -159,6 +170,8 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                     if sp is None:
                         err(u, f"Không mở được trang: {e}")
                         return
+        if _blocked(sp, html):
+            return "blocked"
         if follow:
             new = [lk for lk in sp["link_dung_luong"] if lk not in done]
             if new:
@@ -200,10 +213,19 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                 if not claim(u):
                     continue
                 needs_net = not (getattr(p, "json_variants", False) and p.json_url(u) in json_cache)
-                if needs_net and delay > 0:
-                    time.sleep(delay)
+                wait = max(delay, float(getattr(p, "min_delay", 0) or 0))
+                if needs_net and wait > 0:
+                    time.sleep(wait)
                 try:
-                    scan_one(doi_thu, p, u, box, queue)
+                    for attempt in range(4):
+                        if scan_one(doi_thu, p, u, box, queue) != "blocked":
+                            break
+                        if attempt == 3 or stopped():
+                            err(u, "Web báo thao tác quá nhanh – thử lại 3 lần vẫn bị chặn, giữ giá cũ")
+                            break
+                        pause = 8 * (attempt + 1)
+                        log(f"  ⏳ {doi_thu}: web báo thao tác quá nhanh – chờ {pause} giây rồi quét lại")
+                        time.sleep(pause)
                 except Exception as e:      # noqa: BLE001
                     err(u, f"Lỗi: {e}")
         finally:
@@ -217,6 +239,9 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
         log(f"[{doi_thu}] {len(items)} link")
         queue = list(items)                 # hàng đợi dùng chung cho các luồng của cùng shop
         n = browser_workers if getattr(items[0][0], "browser_colors", False) else 1
+        mx = getattr(items[0][0], "max_workers", None)
+        if mx:
+            n = min(n, int(mx))
         for _ in range(min(n, len(items))):
             t = threading.Thread(target=worker, args=(doi_thu, queue), daemon=True)
             t.start()
