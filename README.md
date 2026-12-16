@@ -1,0 +1,32 @@
+# Quét Giá iPhone
+
+Tool portable cho Windows để quét giá iPhone của đối thủ theo **dung lượng + màu**. Giá được lưu vào **SQLite** (`data.db`, có lịch sử) và gửi lên **Google Sheet**.
+
+## Tính năng
+- **Bảng giá**: giá mới nhất của từng biến thể, kèm giá lần trước và mức chênh. Hết hàng hoặc đặt trước thì chữ đỏ, tăng giá nền hồng, giảm giá nền xanh. Nhấp đúp một dòng để xem lịch sử giá.
+- **Thay đổi giá**: những lần đổi giá hoặc đổi trạng thái trong 1, 3, 7, 30 hoặc 90 ngày.
+- **Link đối thủ**: dán link trang danh mục (tool tự tìm mọi sản phẩm) hoặc link trang sản phẩm (tool tự lấy đủ dung lượng và màu).
+- **Google Sheet**: gửi bảng giá vào tab `GIA_DOI_THU` qua Web App Apps Script. Không cần đăng nhập Google trên PC.
+- **Quét tự động mỗi ngày** bằng Lịch Windows (Task Scheduler). Lịch vẫn chạy khi tool đang tắt.
+- **Xuất CSV** để mở bằng Excel.
+
+Web đang hỗ trợ: **CellphoneS**. Di Động Việt và Hoàng Phát sẽ được thêm sau.
+
+## Dữ liệu (nằm cạnh file exe)
+| File | Nội dung |
+|---|---|
+| `data.db` | SQLite: link, các lần quét, toàn bộ lịch sử giá, lỗi |
+| `config.json` | Cài đặt: URL Web App, giờ quét, thời gian nghỉ giữa 2 trang… |
+| `backup/` | Bản sao lưu `data.db` theo ngày, giữ 7 bản gần nhất |
+| `quetgia.log` | Nhật ký các lần quét tự động |
+
+## Kết nối Google Sheet
+1. Mở tool, vào **Cài đặt → Copy code Apps Script**. Code này cũng có sẵn trong file `NhanGia.gs`.
+2. Mở Google Sheet, vào **Tiện ích mở rộng → Apps Script**, dán code rồi bấm Lưu.
+3. Chọn **Triển khai → Tùy chọn triển khai mới → Ứng dụng web**, đặt *Thực thi: Tôi* và *Quyền truy cập: Bất kỳ ai*.
+4. Copy URL ứng dụng web, dán vào tool rồi bấm **Lưu cài đặt**.
+
+## Chạy dòng lệnh
+```
+QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
+```

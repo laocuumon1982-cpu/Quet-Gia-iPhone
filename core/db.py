@@ -1,0 +1,195 @@
+"""SQLite: link đối thủ, các lần quét, giá từng biến thể (lịch sử đầy đủ)."""
+import os
+import shutil
+import sqlite3
+import time
+from datetime import datetime
+
+from .paths import DB_FILE
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    doi_thu TEXT NOT NULL,
+    url TEXT NOT NULL UNIQUE,
+    ghi_chu TEXT DEFAULT '',
+    bat INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS scans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bat_dau TEXT,
+    ket_thuc TEXT,
+    so_dong INTEGER DEFAULT 0,
+    so_loi INTEGER DEFAULT 0,
+    da_gui_sheet INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS prices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scan_id INTEGER,
+    doi_thu TEXT,
+    model TEXT,
+    dung_luong TEXT,
+    mau TEXT,
+    gia INTEGER,
+    trang_thai TEXT,
+    url TEXT,
+    thoi_gian TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_prices_key ON prices(doi_thu, model, dung_luong, mau, scan_id);
+CREATE TABLE IF NOT EXISTS errors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scan_id INTEGER,
+    url TEXT,
+    loi TEXT,
+    thoi_gian TEXT
+);
+"""
+
+DEFAULT_LINKS = [
+    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-duo.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-duo-256gb.html"),
+    ("CellphoneS", "https://cellphones.com.vn/mobile/apple/iphone-18.html"),
+    ("CellphoneS", "https://cellphones.com.vn/iphone-18-pro-max.html"),
+]
+
+
+def now() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+class DB:
+    def __init__(self, path: str = DB_FILE):
+        self.path = path
+        if os.path.exists(path):
+            self._backup()
+        self.con = sqlite3.connect(path, check_same_thread=False)
+        self.con.row_factory = sqlite3.Row
+        self.con.executescript(SCHEMA)
+        if self.con.execute("SELECT COUNT(*) FROM links").fetchone()[0] == 0:
+            self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
+        self.con.commit()
+
+    def _backup(self):
+        """Giữ 1 bản sao lưu mỗi ngày, tối đa 7 bản."""
+        bdir = os.path.join(os.path.dirname(self.path), "backup")
+        os.makedirs(bdir, exist_ok=True)
+        dst = os.path.join(bdir, "data_" + datetime.now().strftime("%Y%m%d") + ".db")
+        if not os.path.exists(dst):
+            try:
+                shutil.copy2(self.path, dst)
+            except Exception:
+                pass
+        files = sorted(f for f in os.listdir(bdir) if f.startswith("data_"))
+        for f in files[:-7]:
+            try:
+                os.remove(os.path.join(bdir, f))
+            except Exception:
+                pass
+
+    # ---------- links ----------
+    def links(self, only_on=False):
+        q = "SELECT * FROM links" + (" WHERE bat=1" if only_on else "") + " ORDER BY doi_thu, id"
+        return [dict(r) for r in self.con.execute(q)]
+
+    def add_link(self, doi_thu, url, ghi_chu=""):
+        self.con.execute("INSERT OR IGNORE INTO links(doi_thu,url,ghi_chu) VALUES(?,?,?)",
+                         (doi_thu, url.strip(), ghi_chu))
+        self.con.commit()
+
+    def update_link(self, link_id, **kw):
+        cols = ", ".join(f"{k}=?" for k in kw)
+        self.con.execute(f"UPDATE links SET {cols} WHERE id=?", (*kw.values(), link_id))
+        self.con.commit()
+
+    def delete_link(self, link_id):
+        self.con.execute("DELETE FROM links WHERE id=?", (link_id,))
+        self.con.commit()
+
+    # ---------- scans ----------
+    def start_scan(self):
+        cur = self.con.execute("INSERT INTO scans(bat_dau) VALUES(?)", (now(),))
+        self.con.commit()
+        return cur.lastrowid
+
+    def finish_scan(self, scan_id, so_dong, so_loi):
+        self.con.execute("UPDATE scans SET ket_thuc=?, so_dong=?, so_loi=? WHERE id=?",
+                         (now(), so_dong, so_loi, scan_id))
+        self.con.commit()
+
+    def mark_synced(self, scan_id):
+        self.con.execute("UPDATE scans SET da_gui_sheet=1 WHERE id=?", (scan_id,))
+        self.con.commit()
+
+    def add_prices(self, scan_id, rows):
+        t = now()
+        self.con.executemany(
+            "INSERT INTO prices(scan_id,doi_thu,model,dung_luong,mau,gia,trang_thai,url,thoi_gian)"
+            " VALUES(?,?,?,?,?,?,?,?,?)",
+            [(scan_id, r["doi_thu"], r["model"], r["dung_luong"], r["mau"], r["gia"],
+              r["trang_thai"], r["url"], t) for r in rows])
+        self.con.commit()
+
+    def add_error(self, scan_id, url, loi):
+        self.con.execute("INSERT INTO errors(scan_id,url,loi,thoi_gian) VALUES(?,?,?,?)",
+                         (scan_id, url, loi, now()))
+        self.con.commit()
+
+    def last_scan(self):
+        r = self.con.execute("SELECT * FROM scans WHERE ket_thuc IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
+        return dict(r) if r else None
+
+    def errors_of(self, scan_id):
+        return [dict(r) for r in self.con.execute("SELECT * FROM errors WHERE scan_id=?", (scan_id,))]
+
+    def latest_table(self):
+        """Giá mới nhất của từng biến thể + giá lần quét trước đó (để so tăng/giảm)."""
+        q = """
+        WITH ranked AS (
+            SELECT p.*, ROW_NUMBER() OVER (
+                PARTITION BY doi_thu, model, dung_luong, mau ORDER BY scan_id DESC, id DESC) rn
+            FROM prices p
+        )
+        SELECT a.doi_thu, a.model, a.dung_luong, a.mau, a.gia, a.trang_thai, a.url, a.thoi_gian,
+               b.gia AS gia_truoc
+        FROM ranked a
+        LEFT JOIN ranked b ON b.doi_thu=a.doi_thu AND b.model=a.model AND b.dung_luong=a.dung_luong
+             AND b.mau=a.mau AND b.rn=2
+        WHERE a.rn=1
+        """
+        rows = [dict(r) for r in self.con.execute(q)]
+        rows.sort(key=sort_key)
+        return rows
+
+    def history(self, doi_thu, model, dung_luong, mau, limit=200):
+        q = """SELECT thoi_gian, gia, trang_thai FROM prices
+               WHERE doi_thu=? AND model=? AND dung_luong=? AND mau=?
+               ORDER BY id DESC LIMIT ?"""
+        return [dict(r) for r in self.con.execute(q, (doi_thu, model, dung_luong, mau, limit))]
+
+    def changes(self, days=30):
+        """Các lần giá thay đổi trong N ngày gần đây."""
+        q = """
+        WITH x AS (
+            SELECT p.*, LAG(gia) OVER (PARTITION BY doi_thu, model, dung_luong, mau ORDER BY id) AS gia_cu,
+                        LAG(trang_thai) OVER (PARTITION BY doi_thu, model, dung_luong, mau ORDER BY id) AS tt_cu
+            FROM prices p
+        )
+        SELECT thoi_gian, doi_thu, model, dung_luong, mau, gia_cu, gia, tt_cu, trang_thai FROM x
+        WHERE (gia_cu IS NOT NULL AND (gia IS NOT gia_cu OR trang_thai IS NOT tt_cu))
+          AND thoi_gian >= datetime('now','localtime', ?)
+        ORDER BY id DESC
+        """
+        return [dict(r) for r in self.con.execute(q, (f"-{int(days)} days",))]
+
+
+def cap_value(s: str) -> int:
+    s = (s or "").upper()
+    try:
+        n = int("".join(ch for ch in s if ch.isdigit()) or 0)
+    except ValueError:
+        n = 0
+    return n * 1024 if "TB" in s else n
+
+
+def sort_key(r):
+    return (r["doi_thu"], r["model"], cap_value(r["dung_luong"]), r["mau"])
