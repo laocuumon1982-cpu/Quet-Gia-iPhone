@@ -229,8 +229,9 @@ def now() -> str:
 
 
 class DB:
-    def __init__(self, path: str = DB_FILE):
+    def __init__(self, path: str = DB_FILE, locked=None):
         self.path = path
+        locked = locked or {}          # {domain: (tên shop, [link])} shop đã chốt cấu hình – không đụng link
         if os.path.exists(path):
             self._backup()
         self.con = sqlite3.connect(path, check_same_thread=False)
@@ -248,17 +249,25 @@ class DB:
             # xoá toàn bộ link cũ của các shop có sẵn, nạp lại danh sách mới
             for dom in ("hoangphat360.vn", "cellphones.com.vn", "didongviet.vn", "minhtuanmobile.com", "24hstore.vn",
                         "fptshop.com.vn", "hoanghamobile.com"):
+                if dom in locked:          # shop đã chốt cấu hình: giữ nguyên link
+                    continue
                 self.con.execute("DELETE FROM links WHERE url LIKE ?", (f"%{dom}%",))
             # Hoàng Phát 360 (shop của Duy Anh) luôn đứng đầu
             self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES('Hoàng Phát 360',"
                              "(SELECT COALESCE(MIN(thu_tu),0)-1 FROM shops))")
             for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile", "24hStore", "FPT Shop", "Hoàng Hà Mobile"):
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
-            self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", DEFAULT_LINKS)
+            self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)",
+                                 [(sh, u) for sh, u in DEFAULT_LINKS if not any(d in u for d in locked)])
             self.con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES('links_version',?)", (str(LINKS_VERSION),))
             # Dọn dữ liệu sai của bản cũ (đọc nhầm bảng mô tả: "màu" là tên máy/dung lượng)
             self.con.execute("DELETE FROM prices WHERE mau LIKE 'iphone%' OR mau GLOB '*[0-9]GB*' "
                              "OR mau GLOB '*[0-9]TB*' OR mau GLOB '*[0-9] GB*' OR mau GLOB '*[0-9] TB*'")
+        # shop đã chốt cấu hình mà mất hết link (vd xoá data.db) -> nạp lại link đã chốt
+        for dom, (shop, urls) in locked.items():
+            if urls and not self.con.execute("SELECT 1 FROM links WHERE url LIKE ? LIMIT 1", (f"%{dom}%",)).fetchone():
+                self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
+                self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)", [(shop, u) for u in urls])
         # nhãn khuyến mãi bị đọc nhầm thành màu ở bản cũ
         self.con.execute("DELETE FROM prices WHERE lower(mau) LIKE '%flash%' OR lower(mau) LIKE '%sale%'")
         self.con.execute("DELETE FROM prices WHERE dung_luong IS NULL OR dung_luong=''")   # dòng thiếu dung lượng (bản cũ)

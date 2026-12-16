@@ -447,3 +447,18 @@ a.ulink{color:inherit;text-decoration:none} a.ulink:hover{color:var(--red);text-
 .zoombox b{min-width:46px;text-align:center;cursor:pointer;font-size:13px}
 .zoombox .btn{min-width:34px;font-size:16px;line-height:1;padding:4px 8px}
 .hscroll{padding-bottom:4px}
+
+/* ---- Cài đặt: tab + chốt cấu hình shop */
+.settabs{display:flex;gap:6px;margin:0 0 12px}
+.stab{padding:8px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-weight:700;box-shadow:var(--shadow);user-select:none}
+.stab.on{background:var(--red);color:#fff;border-color:var(--red)}
+.locktbl{width:100%;border-collapse:collapse}
+.locktbl th,.locktbl td{padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+.locktbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.locktbl tr:last-child td{border-bottom:0}
+.locktbl td.acts{text-align:right;white-space:nowrap}
+.locktbl td.acts .btn{margin-left:6px}
+.lk-on{color:#1a8f3a;font-weight:800}
+.lk-off{color:var(--muted)}
+.lk-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.lockerr{color:var(--red);font-size:12.5px;margin:6px 2px}

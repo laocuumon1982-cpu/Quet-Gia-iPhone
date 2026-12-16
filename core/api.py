@@ -11,6 +11,7 @@ from datetime import datetime
 
 from . import APP_NAME, APP_VERSION
 from . import config as config_mod
+from . import locked as locked_mod
 from .clipboard import set_clipboard, table_to_html, table_to_text
 from .db import DB, now
 from .groups import set_color_order, build_compare, build_groups, compare_to_cells, group_to_cells
@@ -37,12 +38,13 @@ class Engine:
     def __init__(self):
         self.cfg = config_mod.load()
         set_color_order(self.cfg.get("thu_tu_mau"), self.cfg.get("thu_tu_mau_model") or {})
-        self.db = DB()
         self.lock = threading.Lock()
         self.running = False
         self.stop_req = False
         self.logs = []                    # [(n, "HH:MM:SS  text")]
         self.n = 0
+        locked_mod.load_all(self.log)     # cấu hình shop đã chốt (thư mục "Cấu hình" cạnh exe)
+        self.db = DB(locked=locked_mod.for_db())
         self.prog = {"i": 0, "n": 0, "url": ""}
         self.last_msg = ""
         self.next_auto = 0.0              # thời điểm (epoch) lần tự quét tiếp theo
@@ -251,7 +253,8 @@ class Api:
         out = []
         for t in self.e.db.shops():
             ls = [l for l in links if l["doi_thu"] == t]
-            out.append({"ten": t, "so_link": len(ls), "so_bat": sum(1 for l in ls if l["bat"])})
+            chot = any(d in l["url"] for l in ls for d in locked_mod.locked_domains())
+            out.append({"ten": t, "so_link": len(ls), "so_bat": sum(1 for l in ls if l["bat"]), "chot": chot})
         return out
 
     def add_shop(self, ten):
@@ -279,6 +282,36 @@ class Api:
             l["bo_doc"] = p.name if p else ""
             out.append(l)
         return out
+
+    # ---- chốt cấu hình quét giá từng shop
+    def _links_by_shop(self):
+        by = {}
+        for l in self.e.db.links():
+            by.setdefault(l["doi_thu"], []).append(l["url"])
+        return by
+
+    def lock_status(self):
+        return locked_mod.status(self.e.db.shops(), self._links_by_shop())
+
+    def lock_save(self, shop):
+        if self.e.running:
+            raise ValueError("Đang quét – chờ quét xong rồi lưu cấu hình")
+        r = locked_mod.save(shop, self._links_by_shop().get(shop, []), self.e.log)
+        self.e.log(("🔒 Đã chốt cấu hình " if r["moi"] else "🔒 Đã lưu lại cấu hình ") + shop + " → " + r["thu_muc"])
+        return r
+
+    def lock_unlock(self, shop):
+        if self.e.running:
+            raise ValueError("Đang quét – chờ quét xong rồi bỏ chốt")
+        d = locked_mod.unlock(shop)
+        if d:
+            self.e.log(f"🔓 Bỏ chốt cấu hình {shop} – thư mục cũ đổi tên thành {os.path.basename(d)}")
+        return bool(d)
+
+    def lock_open_dir(self):
+        d = locked_mod.base_dir()
+        os.makedirs(d, exist_ok=True)
+        return self.open_path(d)
 
     def add_links(self, text, shop=""):
         n = 0

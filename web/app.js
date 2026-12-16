@@ -291,7 +291,7 @@ async function loadLinks() {
   const shops = await api("shops");
   if (!shops.find(x => x.ten === curShop)) curShop = shops.length ? shops[0].ten : "";
   $("#shopTabs").innerHTML = shops.map(x =>
-    `<div class="st ${x.ten === curShop ? "on" : ""}" data-s="${esc(x.ten)}">${esc(x.ten)} <small>${x.so_bat}/${x.so_link}</small></div>`).join("")
+    `<div class="st ${x.ten === curShop ? "on" : ""}" data-s="${esc(x.ten)}">${x.chot ? "🔒 " : ""}${esc(x.ten)} <small>${x.so_bat}/${x.so_link}</small></div>`).join("")
     + `<div class="st add" id="bAddShop">＋ Thêm shop</div>`;
   $$("#shopTabs .st[data-s]").forEach(t => t.onclick = () => { curShop = t.dataset.s; loadLinks(); });
   $("#bAddShop").onclick = addShop;
@@ -360,7 +360,50 @@ async function loadErrors() {
 let cfg = {};
 const sw = (id, v) => { const e = $(id); if (v !== undefined) e.classList.toggle("on", !!v); return e.classList.contains("on"); };
 function dirty(on = true) { $("#saveBar").classList.toggle("isdirty", on); }
+/* ---- tab Cài đặt: chung / chốt cấu hình shop */
+let setTab = "chung";
+$$(".stab").forEach(t => t.onclick = () => { setTab = t.dataset.st; showSetTab(); });
+function showSetTab() {
+  $$(".stab").forEach(t => t.classList.toggle("on", t.dataset.st === setTab));
+  $("#setPanel").hidden = setTab !== "chung";
+  $("#lockPanel").hidden = setTab !== "chot";
+  if (setTab === "chot") loadLocks();
+}
+async function loadLocks() {
+  const r = await api("lock_status");
+  $("#lockDir").textContent = r.thu_muc;
+  $("#lockBody").innerHTML = r.hang.map(x => {
+    let st, acts = "";
+    if (!x.ho_tro) st = `<span class="lk-off">Chưa có bộ đọc giá riêng – chưa chốt được</span>`;
+    else if (x.chot) st = `<span class="lk-on">🔒 Đã chốt</span><span class="lk-sub">Code bản ${esc(x.phien_ban || "")} · lưu lúc ${esc(x.luu_luc || "")} · ${x.so_link_chot} link</span>`;
+    else st = `<span class="lk-off">Chưa chốt – đang dùng code bản hiện tại</span>`;
+    if (x.ho_tro) {
+      acts = `<button class="btn ${x.chot ? "" : "green"}" data-save="${esc(x.shop)}">🔒 Lưu cấu hình</button>`;
+      if (x.chot) acts += `<button class="btn" data-un="${esc(x.shop)}">🔓 Bỏ chốt</button>`;
+    }
+    return `<tr><td><b>${esc(x.shop)}</b><span class="lk-sub">${esc(x.domain)}</span></td><td>${st}</td><td>${x.so_link}</td><td class="acts">${acts}</td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="empty">Chưa có shop</td></tr>`;
+  $("#lockErr").innerHTML = (r.loi || []).map(e => `<div class="lockerr">! Không nạp được cấu hình "${esc(e.thu_muc)}": ${esc(e.loi)}</div>`).join("");
+  $$("#lockBody [data-save]").forEach(b => b.onclick = async () => {
+    const shop = b.dataset.save;
+    try {
+      const r2 = await api("lock_save", shop);
+      toast((r2.moi ? "Đã chốt cấu hình " : "Đã lưu lại (giữ nguyên code đã chốt, cập nhật link) ") + shop);
+    } catch (e) { toast(e.message, true); }
+    loadLocks();
+  });
+  $$("#lockBody [data-un]").forEach(b => b.onclick = async () => {
+    const shop = b.dataset.un;
+    if (!await dialog("Bỏ chốt cấu hình", `Bỏ chốt <b>${esc(shop)}</b>? Shop này sẽ quét bằng code của bản tool hiện tại.<br>
+      Thư mục cấu hình cũ <b>không bị xoá</b>, chỉ đổi tên thành <b>_bo_chot_…</b> trong thư mục Cấu hình.`, "Bỏ chốt")) return;
+    try { await api("lock_unlock", shop); toast("Đã bỏ chốt " + shop); } catch (e) { toast(e.message, true); }
+    loadLocks();
+  });
+}
+$("#bLockDir").onclick = () => api("lock_open_dir");
+
 async function loadSettings() {
+  showSetTab();
   cfg = await api("settings");
   $("#sWa").value = cfg.sheet_webapp_url || "";
   $("#sTab").value = cfg.sheet_tab || "GIA_DOI_THU";

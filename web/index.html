@@ -118,7 +118,21 @@
 
   <!-- ============ CÀI ĐẶT ============ -->
   <section class="page" id="p-settings">
-    <div class="sets">
+    <div class="settabs"><div class="stab on" data-st="chung">⚙ Cài đặt chung</div><div class="stab" data-st="chot">🔒 Chốt cấu hình shop</div></div>
+    <div class="sets" id="lockPanel" hidden>
+      <div class="sec"><h4>Chốt cấu hình quét giá chuẩn từng shop</h4>
+        <div class="d">Quét thử rồi so giá với web. Shop nào quét <b>đúng giá</b> thì bấm <b>🔒 Lưu cấu hình</b>: tool chép nguyên code đọc giá
+          + danh sách link của shop đó vào thư mục <b>Cấu hình</b> nằm cạnh file exe (mỗi shop 1 thư mục riêng).<br>
+          Mỗi lần mở, tool nạp các cấu hình này. Các bản tool sau <b>không sửa, không xoá</b> cấu hình đã chốt: shop đã chốt luôn quét bằng đúng code đã chốt.</div>
+        <div class="row-acts"><button class="btn" id="bLockDir">📂 Mở thư mục Cấu hình</button><span class="hint" id="lockDir"></span></div>
+      </div>
+      <div class="sec" style="padding:0;overflow:hidden">
+        <table class="tbl locktbl"><thead><tr><th>Shop</th><th>Trạng thái</th><th>Link</th><th style="width:260px"></th></tr></thead>
+          <tbody id="lockBody"><tr><td colspan="4" class="empty">Đang tải…</td></tr></tbody></table>
+      </div>
+      <div id="lockErr"></div>
+    </div>
+    <div class="sets" id="setPanel">
       <div class="sec"><h4>Google Sheet</h4>
         <div class="d">Tool gửi bảng giá vào 1 tab trong Google Sheet qua Web App Apps Script – không cần đăng nhập Google trên máy.</div>
         <div class="fr"><label>URL Web App (Apps Script)</label><input id="sWa" placeholder="https://script.google.com/macros/s/…/exec"></div>

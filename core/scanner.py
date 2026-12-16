@@ -19,10 +19,10 @@ def _has_price(sp):
                                                    for m in sp["mau"])
 
 
-def _color_words():
+def _color_words(p=None):
     from .groups import MODEL_COLORS
     from .parsers import PagePrice
-    words = set(PagePrice.GENERIC_COLORS)
+    words = set(getattr(p, "GENERIC_COLORS", None) or PagePrice.GENERIC_COLORS)
     for lst in MODEL_COLORS.values():
         for names in lst:
             words.update(names)
@@ -32,7 +32,7 @@ def _color_words():
 def _browser_colors(p, u, render_colors, log):
     """Shop đổi giá theo màu bằng JavaScript: mở Edge ẩn, bấm từng màu, đọc giá. Lỗi -> None (dùng cách thường)."""
     try:
-        html, pairs = render_colors(u, _color_words(), p.prefer[0] if p.prefer else None)
+        html, pairs = render_colors(u, _color_words(p), p.prefer[0] if p.prefer else None)
     except Exception as e:                  # noqa: BLE001
         log(f"  ! Không mở được trình duyệt ẩn ({e}) – lấy giá chung")
         return None
@@ -134,7 +134,7 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                 err(u, "Không thấy biến thể (variant) trong link")
                 return
         elif getattr(p, "browser_colors", False):
-            sp = _browser_colors(p, u, lambda uu, w, l: _renderer(renderer_box).color_prices(uu, w, l, timeout), log)
+            sp = _browser_colors(p, u, lambda uu, w, l: _renderer(renderer_box, p).color_prices(uu, w, l, timeout), log)
             if sp is not None:
                 how = "edge"
         if sp is None:
@@ -147,7 +147,7 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
                     return
             if mode != "nhanh" and (sp is None or not _has_price(sp)):
                 try:
-                    html = _renderer(renderer_box).get_html(u, timeout)
+                    html = _renderer(renderer_box, p).get_html(u, timeout)
                     sp, how = p.parse_product(html), "edge"
                 except Exception as e:      # noqa: BLE001
                     if sp is None:
@@ -175,10 +175,12 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
         log(f"  ✓ [{doi_thu}] {sp['model']} {sp['dung_luong']} ({how}): " +
             ", ".join(f"{m['ten']} {m['gia'] or m['trang_thai']}" for m in sp["mau"]))
 
-    def _renderer(box):
+    def _renderer(box, p=None):
         if box[0] is None:
-            from .render import EdgeRenderer
-            box[0] = EdgeRenderer(log)
+            mod = getattr(p, "_qgi_render", None)      # shop đã chốt cấu hình: dùng code đọc giá đã chốt
+            if mod is None:
+                from . import render as mod
+            box[0] = mod.EdgeRenderer(log)
         return box[0]
 
     def worker(doi_thu, queue):

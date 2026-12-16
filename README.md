@@ -124,3 +124,8 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.5
 - 24hStore: chỉ lấy giá chữ to trong ô "Giá Mua Ngay" đang hiện trên trang; bỏ giá chữ nhỏ gạch ngang, bỏ khung ẩn (popup mua nhanh…), chờ giá cập nhật xong sau khi bấm màu.
 - Không đổi code Hoàng Phát 360, CellphoneS, Di Động Việt, Minh Tuấn Mobile.
+
+## Bản 2.9.6
+- Cài đặt có thêm tab **🔒 Chốt cấu hình shop**: mỗi shop 1 hàng, nút **Lưu cấu hình** chép nguyên code đọc giá (parsers.py, render.py) + thông số + danh sách link vào `Cấu hình/<Tên shop>/` cạnh exe.
+- Mỗi lần mở, tool nạp các cấu hình đã chốt và dùng chúng thay code của bản mới; cập nhật link mặc định ở bản sau cũng không đụng link shop đã chốt.
+- Lưu lại shop đã chốt: giữ nguyên code đã chốt, chỉ cập nhật link. **Bỏ chốt**: đổi tên thư mục thành `_bo_chot_…` (không xoá).
