@@ -110,8 +110,11 @@ def _run(info, log, on_exit):
         ps1 = _write_script(tmp, src)
         state["buoc"] = "Đang cài – tool sẽ tự mở lại…"
         log(f"♻ Cài bản {info['moi']} – tool tự đóng rồi mở lại")
-        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
-                          "-File", ps1], creationflags=0x00000008 | 0x08000000, close_fds=True)   # DETACHED | NO_WINDOW
+        cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1]
+        try:      # DETACHED | NEW_PROCESS_GROUP | BREAKAWAY_FROM_JOB: script sống tiếp khi tool tự thoát
+            subprocess.Popen(cmd, creationflags=0x00000008 | 0x00000200 | 0x01000000, close_fds=True)
+        except OSError:
+            subprocess.Popen(cmd, creationflags=0x00000008 | 0x00000200, close_fds=True)
         state["xong"] = True
         time.sleep(1.5)                 # để giao diện kịp nhận trạng thái
         if on_exit:
@@ -136,6 +139,8 @@ def _write_script(tmp, src):
         f"$prof = {_q(prof)}",
         f"$exe = {_q(exe)}",
         f"$tmp = {_q(tmp)}",
+        "Start-Transcript -Path (Join-Path $dst 'capnhat.log') -Force | Out-Null",
+        "Write-Output ('Cap nhat ' + (Get-Date))",
         "for ($i = 0; $i -lt 60; $i++) { if (-not (Get-Process -Id $pidOld -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 500 }",
         "Stop-Process -Id $pidOld -Force -ErrorAction SilentlyContinue",
         # đóng cửa sổ giao diện cũ (Edge chạy với hồ sơ riêng ui_profile của tool)
@@ -146,8 +151,24 @@ def _write_script(tmp, src):
         "Stop-Process -Force -ErrorAction SilentlyContinue",
         "Start-Sleep -Milliseconds 800",
         "robocopy $src $dst /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP /XF data.db config.json quetgia.log | Out-Null",
-        "Start-Process -FilePath $exe -WorkingDirectory $dst",
-        "Start-Sleep -Seconds 3",
+        "Write-Output ('robocopy xong, ma ' + $LASTEXITCODE)",
+        # mở lại tool: thử qua Explorer trước (tách hẳn khỏi tiến trình cũ), không thấy chạy thì mở trực tiếp
+        "function Running { @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and "
+        "$_.Path.StartsWith((Join-Path $dst 'runtime'), [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0 }",
+        "$ok = $false",
+        "foreach ($how in 'explorer', 'direct', 'cmd') {",
+        "  Write-Output ('Mo lai tool: ' + $how)",
+        "  try {",
+        "    if ($how -eq 'explorer') { Start-Process -FilePath 'explorer.exe' -ArgumentList ('\"' + $exe + '\"') }",
+        "    elseif ($how -eq 'direct') { Start-Process -FilePath $exe -WorkingDirectory $dst }",
+        "    else { Start-Process -FilePath 'cmd.exe' -ArgumentList ('/c start \"\" \"' + $exe + '\"') -WorkingDirectory $dst -WindowStyle Hidden }",
+        "  } catch { Write-Output $_ }",
+        "  for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; if (Running) { $ok = $true; break } }",
+        "  if ($ok) { break }",
+        "}",
+        "Write-Output ('Tool da chay lai: ' + $ok)",
+        "Stop-Transcript | Out-Null",
+        "Start-Sleep -Seconds 2",
         "Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue",
     ]
     p = os.path.join(tmp, "capnhat.ps1")

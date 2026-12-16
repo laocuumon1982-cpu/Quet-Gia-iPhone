@@ -140,3 +140,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.9
 - Di Động Việt: bỏ các cột thừa "Xem chi tiết", "Làm mới mã kiểm tra", "Đăng ký" (nút khác bị đọc nhầm thành màu). Nút không có giá chỉ được tính là màu khi đúng là tên màu (khi đó ghi "Liên hệ"). Xoá luôn dữ liệu sai đã lưu.
+
+## Bản 2.9.10
+- Cập nhật: mở lại tool chắc hơn (thử qua Explorer, rồi mở trực tiếp, rồi qua cmd; kiểm tra tool đã chạy mới thôi). Ghi nhật ký cập nhật vào `capnhat.log` cạnh exe.
