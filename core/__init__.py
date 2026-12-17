@@ -1,2 +1,2 @@
 APP_NAME = "Quét Giá iPhone"
-APP_VERSION = "2.9.25"
+APP_VERSION = "2.9.26"

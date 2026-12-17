@@ -198,3 +198,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.25
 - Bỏ shop **Bạch Long** (thêm nhầm): xoá bộ đọc, link mặc định, cấu hình tích hợp; khi mở tool tự xoá link, giá và tên shop Bạch Long trong dữ liệu; bỏ qua thư mục "Cấu hình/Bạch Long" nếu còn.
+
+## Bản 2.9.26
+- Thêm shop **Bạch Long Mobile** (bachlongmobile.com, 21 link): chỉ lấy giá trong các nút màu của khối "Chọn màu để xem giá và chi nhánh có hàng" (giá dạng "… VNĐ"); tên máy + dung lượng lấy từ tiêu đề sản phẩm (link có tên khác dung lượng vẫn đúng).

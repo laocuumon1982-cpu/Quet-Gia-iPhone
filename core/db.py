@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 12
+LINKS_VERSION = 13
 DEFAULT_LINKS = [
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400356"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400355"),
@@ -242,6 +242,27 @@ DEFAULT_LINKS = [
     ("Didong360", "https://didong360.vn/iphone-17-pro-1tb-chinh-hang-vna"),
     ("Didong360", "https://didong360.vn/iphone-17-256gb-chinh-hang-vna"),
     ("Didong360", "https://didong360.vn/iphone-17-512gb-chinh-hang-vna"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-duo-256gb-chinh-hang-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-duo-512gb-chinh-hang-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-duo-1tb-chinh-hang-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-duo-2tb-chinh-hang-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-max-256gb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-max-512gb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-max-1tb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-max-2tb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-256gb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-512gb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-1tb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-18-pro-2tb-chinh-hang-apple-zpa/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-max-256gb-chinh-hang-vna/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-max-512gb-chinh-hang/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-max-512gb-chinh-hang-cam-vu-tru-6/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-max-2tb-chinh-hang-apple-vn/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-512gb-chinh-hang-vna-2/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-512gb-chinh-hang-vna/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-pro-1tb-chinh-hang-vna/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-256gb-chinh-hang-vna/"),
+    ("Bạch Long Mobile", "https://bachlongmobile.com/products/iphone-17-512gb-chinh-hang-vna/"),
 ]
 
 
@@ -277,7 +298,7 @@ class DB:
             self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES('Hoàng Phát 360',"
                              "(SELECT COALESCE(MIN(thu_tu),0)-1 FROM shops))")
             for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile", "24hStore", "FPT Shop", "Hoàng Hà Mobile",
-                         "Didong360"):
+                         "Didong360", "Bạch Long Mobile"):
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)",
                                  [(sh, u) for sh, u in DEFAULT_LINKS if not any(d in u for d in locked)])
