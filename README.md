@@ -188,3 +188,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.22
 - Bạch Long 17 Pro Max Công Ty: bỏ cột "Giá chung", ghi giá của nút dung lượng đang chọn vào từng cột màu của dòng máy (Cam Vũ Trụ, Xanh Đậm, Bạc – theo thứ tự màu trong Cài đặt), giống trang 2TB.
+
+## Bản 2.9.23
+- Thêm shop **Didong360** (didong360.vn, 21 link): giá từng màu trong khối "Lựa chọn màu" (tải trang thường, không cần bấm nút). Dòng trùng 17 Pro Max 2TB trong danh sách được thay bằng 17 Pro 256GB.
+- 17 Pro / 17 Pro Max: thêm tên khác "Trắng" cho màu Bạc (Didong360 gọi là Trắng) -> cùng cột Bạc.

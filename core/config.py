@@ -27,7 +27,7 @@ DEFAULTS = {
     "thu_tu_mau_model": {
         "Duo": "Trắng Ánh Sao|Star White|Trắng, Trời Đêm|Night Sky|Đêm",
         "18 Pro Max / 18 Pro": "Đỏ Burgundy|Đỏ|Burgundy, Băng Thanh|Xanh Glacier|Glacier|Xanh, Bạc|Silver, Đen|Black",
-        "17 Pro Max / 17 Pro": "Cam Vũ Trụ|Cam|Orange, Xanh Đậm|Xanh Đen|Xanh|Blue, Bạc|Silver",
+        "17 Pro Max / 17 Pro": "Cam Vũ Trụ|Cam|Orange, Xanh Đậm|Xanh Đen|Xanh|Blue, Bạc|Silver|Trắng",
         "17": "Đen|Black, Trắng|White, Xanh Lam Khói|Xanh Lam|Lam|Mist Blue, Tím Oải Hương|Tím|Lavender, Xanh Lá Xô Thơm|Xanh Lá|Xô Thơm|Sage",
     },
     "zoom": 1.0,                     # Phóng to bảng giá (0.5 – 1.6)
@@ -53,6 +53,11 @@ def load() -> dict:
         if "17 pro" in k.lower() and "xanh đậm" in str(v).lower() and "xanh đen" not in str(v).lower():
             mc[k] = str(v).replace("Xanh Đậm|", "Xanh Đậm|Xanh Đen|", 1) if "Xanh Đậm|" in str(v) \
                 else str(v).replace("Xanh Đậm", "Xanh Đậm|Xanh Đen", 1)
+    # Di Động 360 gọi màu Bạc của 17 Pro / 17 Pro Max là "Trắng"
+    for k, v in list(mc.items()):
+        if "17 pro" in k.lower() and "bạc" in str(v).lower() and "trắng" not in str(v).lower():
+            parts = [x.strip() for x in str(v).split(",")]
+            mc[k] = ", ".join(x + "|Trắng" if x.lower().startswith("bạc") else x for x in parts)
     return cfg
 
 
