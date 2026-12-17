@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS errors (
 );
 """
 
-LINKS_VERSION = 9
+LINKS_VERSION = 10
 DEFAULT_LINKS = [
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400356"),
     ("Hoàng Phát 360", "https://hoangphat360.vn/products/iphone-duo-256gb-chinh-hang?variant=1174400355"),
@@ -221,6 +221,27 @@ DEFAULT_LINKS = [
     ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-pro-1tb"),
     ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17"),
     ("Hoàng Hà Mobile", "https://hoanghamobile.com/dien-thoai/iphone-17-512gb"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-duo-256gb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-duo-512gb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-duo-1tb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-duo-2tb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-max-256gb-1789608190.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-max-512gb-1789608160.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-max-1tb-1789608140.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-max-2tb-1789608238.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-256gb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-512gb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-1tb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-18-pro-2tb.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-max-256gb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-max-512gb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-max-1tb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-max-2tb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-256gb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-512gb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-pro-1tb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-256gb-cong-ty.html"),
+    ("Bạch Long", "https://bachlongstore.vn/apple-iphone-17-512gb-cong-ty.html"),
 ]
 
 
@@ -255,7 +276,8 @@ class DB:
             # Hoàng Phát 360 (shop của Duy Anh) luôn đứng đầu
             self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES('Hoàng Phát 360',"
                              "(SELECT COALESCE(MIN(thu_tu),0)-1 FROM shops))")
-            for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile", "24hStore", "FPT Shop", "Hoàng Hà Mobile"):
+            for shop in ("CellphoneS", "Di Động Việt", "Minh Tuấn Mobile", "24hStore", "FPT Shop", "Hoàng Hà Mobile",
+                         "Bạch Long"):
                 self.con.execute("INSERT OR IGNORE INTO shops(ten,thu_tu) VALUES(?,(SELECT COALESCE(MAX(thu_tu),0)+1 FROM shops))", (shop,))
             self.con.executemany("INSERT OR IGNORE INTO links(doi_thu,url) VALUES(?,?)",
                                  [(sh, u) for sh, u in DEFAULT_LINKS if not any(d in u for d in locked)])

@@ -25,6 +25,11 @@ def _blocked(sp, html=""):
                                                                        and not (sp or {}).get("mau"))
 
 
+def _parse(p, html, url):
+    """Bộ đọc cần biết link trang (vd Bạch Long: tìm nút dung lượng của chính trang)."""
+    return p.parse_product(html, url) if getattr(p, "wants_url", False) else p.parse_product(html)
+
+
 def _has_price(sp):
     return any(m["gia"] for m in sp["mau"]) or any(m["trang_thai"] not in ("Còn hàng", "Không hiện giá")
                                                    for m in sp["mau"])
@@ -48,7 +53,7 @@ def _browser_colors(p, u, render_colors, log):
     except Exception as e:                  # noqa: BLE001
         log(f"  ! Không mở được trình duyệt ẩn ({e}) – lấy giá chung")
         return None
-    sp = p.parse_product(html)
+    sp = _parse(p, html, u)
     if not pairs:
         log("  ! Không thấy nút màu – lấy giá chung")
         return sp
@@ -157,7 +162,7 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
         if sp is None:
             try:
                 html = get_html(u, timeout)
-                sp = p.parse_product(html)
+                sp = _parse(p, html, u)
             except FetchError as e:
                 if mode == "nhanh":
                     err(u, str(e))
@@ -165,7 +170,7 @@ def run_scan(db, cfg, log=print, stop_flag=None, progress=None):
             if mode != "nhanh" and (sp is None or not _has_price(sp)):
                 try:
                     html = _renderer(renderer_box, p).get_html(u, timeout)
-                    sp, how = p.parse_product(html), "edge"
+                    sp, how = _parse(p, html, u), "edge"
                 except Exception as e:      # noqa: BLE001
                     if sp is None:
                         err(u, f"Không mở được trang: {e}")

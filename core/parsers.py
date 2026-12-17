@@ -580,6 +580,61 @@ class Haravan:
         return {"model": "", "dung_luong": "", "mau": [], "link_dung_luong": []}
 
 
+class BachLong:
+    """Bạch Long Store: giá từng màu trong khối "Chọn màu để xem giá…"; trang không có khối màu
+    (vd 17 Pro Max Công Ty) thì lấy giá trong nút dung lượng đang chọn (nút có dấu tích = link của chính trang)."""
+    name = "Bạch Long"
+    domain = "bachlongstore.vn"
+    wants_url = True
+
+    def parse_product(self, html, url=""):
+        h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S | re.I)
+        title = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", h1.group(1)))).strip() if h1 else ""
+        model, cap = split_cap(title)
+        res = {"model": model, "dung_luong": cap, "mau": [], "link_dung_luong": []}   # không đi theo link khác
+        i = html.find("Chọn màu để xem giá")
+        if i >= 0:
+            seg = html[i:i + 20000]
+            st = re.search(r"Gói bảo hành|QUÀ TẶNG|Quà tặng|Mua ngay", seg)
+            if st:
+                seg = seg[:st.start()]
+            seen = set()
+            for ch in re.split(r"(?=<li\b)", seg, flags=re.I)[1:]:
+                toks = text_tokens(ch)
+                price = next((money(x) for x in toks if PRICE_RE.match(x)), None)
+                m = re.search(r'<img\b[^>]*\balt="([^"]*)"', ch, re.I)
+                name = re.sub(r"\s+", " ", _html.unescape(m.group(1))).strip() if m else ""
+                if not name or len(name) > 30:
+                    name = next((x for x in toks if not PRICE_RE.match(x) and not OUT_RE.search(x)
+                                 and len(x) <= 30 and not re.match(r"[\d\-+%]", x)), "")
+                if not name or name in seen or CAP_RE.search(name) or re.match(r"(?i)iphone", name):
+                    continue
+                stt = next((x for x in toks if OUT_RE.search(x) and len(x) < 30), None)
+                seen.add(name)
+                res["mau"].append({"ten": name, "gia": price,
+                                   "trang_thai": (stt[0].upper() + stt[1:]) if stt else ("Còn hàng" if price else "Liên hệ")})
+            if res["mau"]:
+                return res
+        # không có khối màu -> nút dung lượng của chính trang này
+        path = re.sub(r"^https?://[^/]+", "", url or "").split("?")[0].split("#")[0]
+        price = None
+        if path:
+            for m in re.finditer(r'<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)</a>', html, re.I):
+                href = re.sub(r"^https?://[^/]+", "", m.group(1)).split("?")[0]
+                if href != path:
+                    continue
+                toks = text_tokens(m.group(2))
+                if any(CAP_RE.search(x) for x in toks):
+                    price = next((money(x) for x in toks if PRICE_RE.match(x)), None)
+                    if price:
+                        break
+        if price is None and h1:                       # dự phòng: giá to đầu tiên sau tên máy
+            toks = text_tokens(html[h1.end():h1.end() + 20000])
+            price = next((money(x) for x in toks if PRICE_RE.match(x)), None)
+        res["mau"].append({"ten": "Giá chung", "gia": price, "trang_thai": "Còn hàng" if price else "Liên hệ"})
+        return res
+
+
 class Generic:
     """Đọc chung cho shop chưa có bộ đọc riêng: lấy giá từ dữ liệu sản phẩm chuẩn (JSON-LD / thẻ meta)
     mà hầu hết web bán hàng đều có. Thường chỉ ra 1 giá/trang (màu "Chung") nếu web không ghi giá từng màu."""
@@ -675,7 +730,8 @@ class Generic:
 PARSERS = [Haravan("Hoàng Phát 360", "hoangphat360.vn"), CellphoneS(), DiDongViet(), MinhTuan(),
            PagePrice("24hStore", "24hstore.vn", prefer=("Giá Mua Ngay",), only_prefer=True),
            PagePrice("FPT Shop", "fptshop.com.vn", keep_query=True, browser_label="~Hoặc"),
-           PagePrice("Hoàng Hà Mobile", "hoanghamobile.com", browser_label="~Giá bán", min_delay=2.5, max_workers=1)]
+           PagePrice("Hoàng Hà Mobile", "hoanghamobile.com", browser_label="~Giá bán", min_delay=2.5, max_workers=1),
+           BachLong()]
 GENERIC = Generic()
 
 

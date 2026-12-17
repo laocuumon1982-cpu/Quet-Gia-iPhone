@@ -179,3 +179,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.19 – có thêm bản macOS
 - `QuetGiaIPhone_mac_vX.zip`: QuetGiaIPhone.app cho Mac Intel (macOS 10.15+), cùng code và cấu hình đã chốt với bản Windows. Cần Chrome hoặc Edge. Dữ liệu ở ~/Library/Application Support/QuetGiaIPhone. Copy giữ chữ đỏ (HTML) qua AppleScript, lịch quét hằng ngày bằng LaunchAgent, cập nhật tự thay .app. Đóng gói: `tools/build_mac.sh`.
+
+## Bản 2.9.20
+- Thêm shop **Bạch Long** (bachlongstore.vn, 21 link): giá từng màu trong khối "Chọn màu để xem giá và tình trạng hàng"; trang không có khối màu (17 Pro Max Công Ty) lấy giá trong nút dung lượng đang chọn (nút có dấu tích, đúng link của trang) – không lấy giá các nút 256GB khác (máy like new, bản khác). Không đi theo link dung lượng khác.
