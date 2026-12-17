@@ -192,7 +192,7 @@ function renderGroups() {
     return `<div class="gcard"><div class="gh"><b>${esc(g.model.toUpperCase())}</b>
       <small>${esc(g.doi_thu)}</small><span class="cnt2">${n} giá</span>
       <button class="btn sm" data-g="${gi}">📋 Copy</button></div>
-      <div class="hscroll"><table class="gtab">${head}${rows}</table></div></div>`;
+      <div class="hscroll"><table class="gtab${altOn ? " xk" : ""}">${head}${rows}</table></div></div>`;
   }).join("");
   bindCells();
   $$("#ggrid .gh .btn").forEach(b => b.onclick = () => {
@@ -204,15 +204,16 @@ function renderGroups() {
 function renderCompare() {
   const box = $("#ggrid");
   box.innerHTML = gData.compare.map((m, mi) => {
+    const zc = sh => (m.shops.indexOf(sh) % 2 ? " zB" : " zA");          // 2 tông nền xen kẽ theo shop
     const h1 = `<tr><th rowspan="2">Dung lượng</th>` + m.shops.map(sh =>
-      `<th class="shop${sh.doi_thu === MY_SHOP ? " mine" : ""}" colspan="${Math.max(1, sh.colors.length)}">${sh.doi_thu === MY_SHOP ? "★ " : ""}${esc(sh.doi_thu)}</th>`).join("") +
+      `<th class="shop${sh.doi_thu === MY_SHOP ? " mine" : ""}${zc(sh)}" colspan="${Math.max(1, sh.colors.length)}">${sh.doi_thu === MY_SHOP ? "★ " : ""}${esc(sh.doi_thu)}</th>`).join("") +
       (m.shops.length > 1 ? `<th class="best" rowspan="2">RẺ NHẤT</th>` : "") + `</tr>`;
     const h2 = `<tr>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) =>
-      `<th class="${k === 0 ? "sep" : ""}${sh.doi_thu === MY_SHOP ? " mine" : ""}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
+      `<th class="${k === 0 ? "sep" : ""}${sh.doi_thu === MY_SHOP ? " mine" : ""}${zc(sh)}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
     const body = m.caps.map(cap => {
       const best = m.best[cap];
       return `<tr><td>${esc(cap)}</td>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) => {
-        const r = (sh.cells[cap] || {})[c], i = cellInfo(r), sep = (k === 0 ? " sep" : "") + (sh.doi_thu === MY_SHOP ? " mine" : "");
+        const r = (sh.cells[cap] || {})[c], i = cellInfo(r), sep = (k === 0 ? " sep" : "") + (sh.doi_thu === MY_SHOP ? " mine" : "") + zc(sh);
         if (!i) return `<td class="na${sep}">–</td>`;
         const txt = money(i.v, unit);
         const isb = m.shops.length > 1 && best && r.gia === best[0] && i.ok ? " isbest" : "";
@@ -223,7 +224,7 @@ function renderCompare() {
     return `<div class="gcard"><div class="gh"><b>${esc(m.model.toUpperCase())}</b>
       <small>${m.shops.map(x => esc(x.doi_thu)).join(" · ")}</small>
       <button class="btn sm" data-m="${mi}">📋 Copy</button></div>
-      <div class="hscroll"><table class="gtab">${h1}${h2}${body}</table></div></div>`;
+      <div class="hscroll"><table class="gtab${altOn ? " xk" : ""}">${h1}${h2}${body}</table></div></div>`;
   }).join("");
   bindCells();
   stickMine();
@@ -231,11 +232,13 @@ function renderCompare() {
 }
 
 /* Cố định cột shop của mình (★ Hoàng Phát 360) cạnh cột Dung lượng khi kéo ngang */
+let stickOn = true, altOn = true;
 function stickMine() {
   requestAnimationFrame(() => $$("#ggrid .gtab").forEach(tb => {
     const cells = [...tb.querySelectorAll("td.mine, th.mine")];
     if (!cells.length) return;
     cells.forEach(c => { c.classList.remove("stk", "stk-end"); c.style.left = ""; });
+    if (!stickOn) return;
     const z = parseFloat($("#ggrid").style.zoom) || 1, t0 = tb.getBoundingClientRect().left;
     const pos = cells.map(c => { const r = c.getBoundingClientRect(); return [(r.left - t0) / z, (r.right - t0) / z]; });
     const maxR = Math.max(...pos.map(p => p[1]));
@@ -313,6 +316,21 @@ $("#zLbl").onclick = () => setZoom(1);
 document.querySelector(".gwrap").addEventListener("wheel", e => {
   if (e.ctrlKey) { e.preventDefault(); setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1)); }
 }, { passive: false });
+/* ---- bật / tắt: cố định cột Hoàng Phát 360, 2 màu nền xen kẽ giữa các shop */
+function syncToggles() {
+  $("#tStick").classList.toggle("on", stickOn);
+  $("#tAlt").classList.toggle("on", altOn);
+}
+$("#tStick").onclick = () => {
+  stickOn = !stickOn; syncToggles(); stickMine();
+  api("save_settings", { co_dinh_cot_minh: stickOn }).catch(() => {});
+  toast(stickOn ? "Đã cố định cột Hoàng Phát 360" : "Đã bỏ cố định cột Hoàng Phát 360");
+};
+$("#tAlt").onclick = () => {
+  altOn = !altOn; syncToggles();
+  $$("#ggrid .gtab").forEach(t => t.classList.toggle("xk", altOn));
+  api("save_settings", { xen_ke_shop: altOn }).catch(() => {});
+};
 $("#bCsv").onclick = async () => {
   try { const p = await api("export_csv"); toast("Đã xuất: " + p); } catch (e) { toast(e.message, true); }
 };
@@ -668,6 +686,7 @@ async function poll() {
     cfg = await api("settings");
     setUnit(cfg.don_vi_copy || "nghin");
     setZoom(cfg.zoom || 1, false);
+    stickOn = cfg.co_dinh_cot_minh !== false; altOn = cfg.xen_ke_shop !== false; syncToggles();
     autoState = { on: !!cfg.auto_bat, phut: cfg.auto_phut || 30, left: -1 };
     syncAutoBox();
   } catch (e) { toast("Không kết nối được tool: " + e.message, true); }

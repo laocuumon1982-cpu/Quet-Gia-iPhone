@@ -201,3 +201,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.26
 - Thêm shop **Bạch Long Mobile** (bachlongmobile.com, 21 link): chỉ lấy giá trong các nút màu của khối "Chọn màu để xem giá và chi nhánh có hàng" (giá dạng "… VNĐ"); tên máy + dung lượng lấy từ tiêu đề sản phẩm (link có tên khác dung lượng vẫn đúng).
+
+## Bản 2.9.27
+- Nhúng sẵn cấu hình đã chốt của **Bạch Long Mobile** (bản 2.9.26) – 9 shop tích hợp.
+- Bảng so sánh: nút **📌 Cố định Hoàng Phát** (bật/tắt cố định cột ★ Hoàng Phát 360 khi kéo ngang) và **🎨 Màu xen kẽ** (2 tông nền xanh nhạt / vàng kem xen kẽ giữa các shop; không che màu tăng/giảm, rẻ nhất, hết hàng). Lưu trong config.json: co_dinh_cot_minh, xen_ke_shop.

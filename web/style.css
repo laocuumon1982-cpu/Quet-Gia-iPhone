@@ -494,3 +494,19 @@ body.dark .chip.on{background:linear-gradient(#143322,#0f2a1b)}
 .gtab td.stk.up{background-image:linear-gradient(color-mix(in srgb,#ef4444 13%,transparent),color-mix(in srgb,#ef4444 13%,transparent))}
 .gtab td.stk.down{background-image:linear-gradient(color-mix(in srgb,#22c55e 13%,transparent),color-mix(in srgb,#22c55e 13%,transparent))}
 .gtab td.stk-end.isbest{box-shadow:inset 0 0 0 2px #16a34a,4px 0 6px -3px rgba(0,0,0,.35)}
+
+/* ---- nút bật/tắt trên thanh công cụ */
+.btn.tgl{opacity:.6}
+.btn.tgl.on{opacity:1;background:linear-gradient(#ecfdf3,#d1fadf);border-color:#16a34a;color:#15803d}
+body.dark .btn.tgl.on{background:linear-gradient(#123524,#0e2a1c);color:#86efac}
+/* ---- 2 tông nền xen kẽ giữa các shop (độ ưu tiên thấp: không đè màu tăng/giảm/rẻ nhất/hết hàng) */
+.gtab.xk :where(td.zA:not(.mine)){background:#f3f7ff}
+.gtab.xk :where(td.zB:not(.mine)){background:#fff7e8}
+.gtab.xk :where(th.zA:not(.shop):not(.mine)){background:#e4ecfb}
+.gtab.xk :where(th.zB:not(.shop):not(.mine)){background:#fbeed3}
+.gtab.xk :where(th.shop.zB:not(.mine)){background:linear-gradient(180deg,#a16207,#854d0e)}
+body.dark .gtab.xk :where(td.zA:not(.mine)){background:#18233d}
+body.dark .gtab.xk :where(td.zB:not(.mine)){background:#2a2416}
+body.dark .gtab.xk :where(th.zA:not(.shop):not(.mine)){background:#1d2a48}
+body.dark .gtab.xk :where(th.zB:not(.shop):not(.mine)){background:#352c19}
+.gtab.xk th.shop.zB:not(.mine){background:linear-gradient(180deg,#9a6b1f,#7c5313)}
