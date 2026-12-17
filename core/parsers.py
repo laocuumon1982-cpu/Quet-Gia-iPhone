@@ -586,6 +586,16 @@ class BachLong:
     name = "Bạch Long"
     domain = "bachlongstore.vn"
     wants_url = True
+    browser_colors = False
+
+    def is_category(self, url):
+        return False
+
+    def norm(self, u):
+        return u.strip().split("#")[0].split("?")[0]
+
+    def product_links(self, html):
+        return []
 
     def parse_product(self, html, url=""):
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S | re.I)

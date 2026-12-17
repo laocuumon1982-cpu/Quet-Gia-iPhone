@@ -182,3 +182,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.20
 - Thêm shop **Bạch Long** (bachlongstore.vn, 21 link): giá từng màu trong khối "Chọn màu để xem giá và tình trạng hàng"; trang không có khối màu (17 Pro Max Công Ty) lấy giá trong nút dung lượng đang chọn (nút có dấu tích, đúng link của trang) – không lấy giá các nút 256GB khác (máy like new, bản khác). Không đi theo link dung lượng khác.
+
+## Bản 2.9.21
+- Sửa lỗi quét Bạch Long: "'BachLong' object has no attribute 'is_category'".
