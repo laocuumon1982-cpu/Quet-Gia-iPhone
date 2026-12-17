@@ -25,6 +25,7 @@ CORE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Cấu hình đã chốt NHÚNG SẴN trong chương trình (đi kèm exe, nằm trong runtime/app/cauhinh_tich_hop)
 BUILTIN_DIR = os.path.join(os.path.dirname(CORE_DIR), "cauhinh_tich_hop")
 
+REMOVED_DOMAINS = {"bachlongstore.vn"}      # shop đã bỏ: không nạp cấu hình đã chốt nữa
 _loaded = {}          # domain -> {"info": dict, "parser": obj, "dir": path}
 _errors = {}          # tên thư mục -> lỗi khi nạp
 _builtin = {}         # domain -> parser gốc của bản đang chạy
@@ -135,6 +136,8 @@ def load_all(log=print):
             continue
         try:
             info, parser = _load_dir(d, f"qgi_locked_{i}", {"tich_hop": builtin})
+            if parser.domain in REMOVED_DOMAINS:
+                continue
             if builtin and parser.domain in off:
                 continue
             _install(parser)

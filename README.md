@@ -195,3 +195,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.24
 - Nhúng sẵn cấu hình đã chốt của **Bạch Long** (chốt ở bản 2.9.22) và **Didong360** (chốt ở bản 2.9.23) – tổng 9 shop tích hợp sẵn trong cả bản Windows và macOS.
+
+## Bản 2.9.25
+- Bỏ shop **Bạch Long** (thêm nhầm): xoá bộ đọc, link mặc định, cấu hình tích hợp; khi mở tool tự xoá link, giá và tên shop Bạch Long trong dữ liệu; bỏ qua thư mục "Cấu hình/Bạch Long" nếu còn.

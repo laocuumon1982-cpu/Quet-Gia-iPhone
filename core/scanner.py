@@ -26,7 +26,7 @@ def _blocked(sp, html=""):
 
 
 def _parse(p, html, url):
-    """Bộ đọc cần biết link trang (vd Bạch Long: tìm nút dung lượng của chính trang)."""
+    """Bộ đọc cần biết link trang (vd tìm nút dung lượng của chính trang)."""
     return p.parse_product(html, url) if getattr(p, "wants_url", False) else p.parse_product(html)
 
 
