@@ -192,3 +192,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.23
 - Thêm shop **Didong360** (didong360.vn, 21 link): giá từng màu trong khối "Lựa chọn màu" (tải trang thường, không cần bấm nút). Dòng trùng 17 Pro Max 2TB trong danh sách được thay bằng 17 Pro 256GB.
 - 17 Pro / 17 Pro Max: thêm tên khác "Trắng" cho màu Bạc (Didong360 gọi là Trắng) -> cùng cột Bạc.
+
+## Bản 2.9.24
+- Nhúng sẵn cấu hình đã chốt của **Bạch Long** (chốt ở bản 2.9.22) và **Didong360** (chốt ở bản 2.9.23) – tổng 9 shop tích hợp sẵn trong cả bản Windows và macOS.
