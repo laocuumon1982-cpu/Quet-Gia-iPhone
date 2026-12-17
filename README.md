@@ -185,3 +185,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.21
 - Sửa lỗi quét Bạch Long: "'BachLong' object has no attribute 'is_category'".
+
+## Bản 2.9.22
+- Bạch Long 17 Pro Max Công Ty: bỏ cột "Giá chung", ghi giá của nút dung lượng đang chọn vào từng cột màu của dòng máy (Cam Vũ Trụ, Xanh Đậm, Bạc – theo thứ tự màu trong Cài đặt), giống trang 2TB.

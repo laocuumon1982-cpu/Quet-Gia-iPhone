@@ -641,7 +641,16 @@ class BachLong:
         if price is None and h1:                       # dự phòng: giá to đầu tiên sau tên máy
             toks = text_tokens(html[h1.end():h1.end() + 20000])
             price = next((money(x) for x in toks if PRICE_RE.match(x)), None)
-        res["mau"].append({"ten": "Giá chung", "gia": price, "trang_thai": "Còn hàng" if price else "Liên hệ"})
+        # ghi giá chung vào TỪNG màu của dòng máy (theo thứ tự màu trong Cài đặt) – không tạo cột "Giá chung"
+        colors = []
+        try:
+            from core import groups as _g
+            colors = list(_g.MODEL_DISPLAY.get(_g._model_key(model), []))
+        except Exception:                   # noqa: BLE001
+            colors = []
+        tt = "Còn hàng" if price else "Liên hệ"
+        for c in colors or ["Giá chung"]:
+            res["mau"].append({"ten": c, "gia": price, "trang_thai": tt})
         return res
 
 
