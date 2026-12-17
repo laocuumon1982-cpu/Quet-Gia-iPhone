@@ -23,9 +23,12 @@ jobs:
         run: |
           python3 tools/make_icon.py && mv icon.ico launcher/
           MM=$PWD/bin/micromamba WORK=$PWD/out bash tools/build_portable.sh
+          MM=$PWD/bin/micromamba WORK_MAC=$PWD/outmac bash tools/build_mac.sh
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Quét Giá iPhone – bản mới nhất
-          files: out/QuetGiaIPhone_v*.zip
+          files: |
+            out/QuetGiaIPhone_v*.zip
+            outmac/QuetGiaIPhone_mac_v*.zip
           make_latest: true

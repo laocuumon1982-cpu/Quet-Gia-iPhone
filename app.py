@@ -96,6 +96,10 @@ def find_edge():
         base = os.environ.get(env)
         if base:
             cands.append(os.path.join(base, "Google", "Chrome", "Application", "chrome.exe"))
+    if sys.platform == "darwin":                     # macOS: Edge hoặc Chrome trong /Applications
+        for base in ("/Applications", os.path.expanduser("~/Applications")):
+            cands += [os.path.join(base, "Microsoft Edge.app", "Contents", "MacOS", "Microsoft Edge"),
+                      os.path.join(base, "Google Chrome.app", "Contents", "MacOS", "Google Chrome")]
     return next((c for c in cands if os.path.exists(c)), None)
 
 

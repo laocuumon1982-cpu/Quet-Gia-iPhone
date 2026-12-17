@@ -2,7 +2,11 @@
 và dạng chữ thường (tab) để dán vào mọi nơi."""
 import ctypes
 import os
+import subprocess
+import sys
 import html as _html
+
+IS_MAC = sys.platform == "darwin"
 
 
 def _cf_html(fragment: str) -> bytes:
@@ -23,6 +27,11 @@ def set_clipboard(text: str, html_fragment: str = None, tk_root=None) -> bool:
     if os.name == "nt":
         try:
             return _win_set(text, html_fragment)
+        except Exception:
+            pass
+    if IS_MAC:
+        try:
+            return _mac_set(text, html_fragment)
         except Exception:
             pass
     if tk_root is not None:
@@ -102,3 +111,17 @@ def table_to_text(rows):
             cells.extend([""] * (c.get("span", 1) - 1))
         lines.append("\t".join(cells))
     return "\r\n".join(lines)
+
+
+def _mac_set(text, html_fragment):
+    """macOS: đặt cả chữ thường và HTML vào clipboard (AppleScript, dữ liệu dạng hex nên không lo ký tự đặc biệt)."""
+    parts = []
+    if html_fragment:
+        doc = '<html><head><meta charset="utf-8"></head><body>' + html_fragment + "</body></html>"
+        parts.append("«class HTML»:«data HTML" + doc.encode("utf-8").hex().upper() + "»")
+    parts.append("«class utf8»:«data utf8" + text.encode("utf-8").hex().upper() + "»")
+    script = "set the clipboard to {" + ", ".join(parts) + "}"
+    r = subprocess.run(["osascript", "-e", script], capture_output=True, timeout=10)
+    if r.returncode != 0:
+        r = subprocess.run(["pbcopy"], input=text.encode("utf-8"), timeout=10)
+    return r.returncode == 0

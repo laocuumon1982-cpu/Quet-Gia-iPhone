@@ -19,7 +19,10 @@ from .paths import app_dir, data_path
 REPO = "laocuumon1982-cpu/Quet-Gia-iPhone"
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=10"
 PAGE = f"https://github.com/{REPO}/releases"
-ASSET_RE = re.compile(r"QuetGiaIPhone_v(\d+(?:\.\d+)+)\.zip$", re.I)
+import sys
+IS_MAC = sys.platform == "darwin"
+# Windows: QuetGiaIPhone_vX.Y.Z.zip   –   macOS: QuetGiaIPhone_mac_vX.Y.Z.zip
+ASSET_RE = re.compile(r"QuetGiaIPhone_mac_v(\d+(?:\.\d+)+)\.zip$" if IS_MAC else r"QuetGiaIPhone_v(\d+(?:\.\d+)+)\.zip$", re.I)
 KEEP = ("data.db", "config.json", "quetgia.log")          # không bao giờ chép đè
 
 state = {"buoc": "", "pct": 0, "loi": "", "xong": False}
@@ -89,6 +92,13 @@ def _run(info, log, on_exit, kill_pids=None):
                     if total:
                         state["pct"] = min(99, int(got * 100 / total))
         state.update(buoc="Đang giải nén…", pct=100)
+        if IS_MAC:
+            _mac_install(tmp, zpath, info, log)
+            state["xong"] = True
+            time.sleep(1.5)
+            if on_exit:
+                on_exit()
+            return
         src_root = os.path.join(tmp, "new")
         with zipfile.ZipFile(zpath) as z:
             z.extractall(src_root)
@@ -140,3 +150,50 @@ def _run(info, log, on_exit, kill_pids=None):
     except Exception as e:              # noqa: BLE001
         state["loi"] = str(e)
         log(f"! Cập nhật lỗi: {e}")
+
+
+def _mac_install(tmp, zpath, info, log):
+    """macOS: giải nén bằng ditto (giữ quyền chạy, symlink), script bash chờ tool tắt -> thay QuetGiaIPhone.app -> mở lại."""
+    exe = os.environ.get("QGI_EXE", "")                      # …/QuetGiaIPhone.app/Contents/MacOS/QuetGiaIPhone
+    app = os.path.abspath(os.path.join(os.path.dirname(exe), "..", ".."))
+    if not app.endswith(".app") or not os.path.isdir(app):
+        raise RuntimeError("Không xác định được vị trí QuetGiaIPhone.app")
+    if "/AppTranslocation/" in app:
+        raise RuntimeError("Tool đang chạy từ vị trí tạm của macOS – hãy kéo QuetGiaIPhone.app vào thư mục "
+                           "Applications rồi mở lại, sau đó mới cập nhật")
+    new_root = os.path.join(tmp, "new")
+    os.makedirs(new_root, exist_ok=True)
+    r = subprocess.run(["ditto", "-x", "-k", zpath, new_root], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("Giải nén lỗi: " + (r.stderr or "").strip())
+    new_app = None
+    for root, dirs, _ in os.walk(new_root):
+        for d in dirs:
+            if d.endswith(".app"):
+                new_app = os.path.join(root, d)
+                break
+        if new_app:
+            break
+    if not new_app:
+        raise RuntimeError("File tải về không có QuetGiaIPhone.app")
+    logf = os.path.join(data_path("capnhat.log"))
+    sh = os.path.join(tmp, "capnhat.sh")
+    q = lambda x: "'" + x.replace("'", "'\\''") + "'"
+    with open(sh, "w", encoding="utf-8") as f:
+        f.write("#!/bin/bash\n"
+                f"exec >>{q(logf)} 2>&1\n"
+                f"echo \"$(date) cập nhật lên {info.get('moi')}\"\n"
+                f"for i in $(seq 1 60); do kill -0 {os.getpid()} 2>/dev/null || break; sleep 0.5; done\n"
+                f"kill -9 {os.getpid()} 2>/dev/null\n"
+                f"pkill -f {q(data_path('ui_profile'))} 2>/dev/null\n"
+                "sleep 1\n"
+                f"rm -rf {q(app + '.old')}\n"
+                f"mv {q(app)} {q(app + '.old')} && mv {q(new_app)} {q(app)} || mv {q(app + '.old')} {q(app)}\n"
+                f"xattr -dr com.apple.quarantine {q(app)} 2>/dev/null\n"
+                f"rm -rf {q(app + '.old')}\n"
+                f"echo 'mở lại'; open {q(app)}\n"
+                f"sleep 3; rm -rf {q(tmp)}\n")
+    os.chmod(sh, 0o755)
+    log(f"♻ Cài bản {info['moi']} – tool tự đóng rồi mở lại")
+    subprocess.Popen(["/bin/bash", sh], start_new_session=True, close_fds=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

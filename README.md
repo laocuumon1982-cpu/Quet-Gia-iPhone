@@ -176,3 +176,6 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.18
 - Sửa lỗi "Failed to fetch": tool không còn tự tắt phần chạy nền khi cửa sổ bị thu nhỏ lâu hoặc máy ngủ qua đêm (Edge làm chậm "ping" -> tool tưởng cửa sổ đã đóng). Giờ tool theo dõi chính tiến trình cửa sổ; tắt chế độ làm chậm nền của Edge; phát hiện máy vừa ngủ dậy.
 - Nếu phần chạy nền thật sự đã tắt: hiện thông báo rõ "Tool đã tắt – đóng cửa sổ rồi mở lại" thay vì "Failed to fetch".
+
+## Bản 2.9.19 – có thêm bản macOS
+- `QuetGiaIPhone_mac_vX.zip`: QuetGiaIPhone.app cho Mac Intel (macOS 10.15+), cùng code và cấu hình đã chốt với bản Windows. Cần Chrome hoặc Edge. Dữ liệu ở ~/Library/Application Support/QuetGiaIPhone. Copy giữ chữ đỏ (HTML) qua AppleScript, lịch quét hằng ngày bằng LaunchAgent, cập nhật tự thay .app. Đóng gói: `tools/build_mac.sh`.

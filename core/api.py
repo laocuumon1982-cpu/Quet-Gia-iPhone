@@ -23,6 +23,8 @@ from .sheet_sync import sync
 
 TASK_NAME = "QuetGiaIPhone_HangNgay"
 IS_WIN = os.name == "nt"
+IS_MAC = sys.platform == "darwin"
+MAC_AGENT = os.path.expanduser("~/Library/LaunchAgents/vn.duyanh.quetgiaiphone.plist")
 NOWIN = 0x08000000 if IS_WIN else 0
 
 
@@ -394,18 +396,45 @@ class Api:
     def task_create(self, t):
         datetime.strptime(t, "%H:%M")
         self.save_settings({"auto_time": t})
+        if IS_MAC:
+            return self._mac_task_create(t)
         if not IS_WIN:
-            return {"ok": False, "msg": "Chỉ có trên Windows"}
+            return {"ok": False, "msg": "Chỉ có trên Windows / macOS"}
         r = subprocess.run(["schtasks", "/Create", "/F", "/TN", TASK_NAME, "/SC", "DAILY", "/ST", t,
                             "/TR", self._exe_cmd()], capture_output=True, text=True, creationflags=NOWIN)
         return {"ok": r.returncode == 0, "msg": (r.stdout or r.stderr).strip()}
 
     def task_delete(self):
+        if IS_MAC:
+            subprocess.run(["launchctl", "unload", MAC_AGENT], capture_output=True)
+            try:
+                os.remove(MAC_AGENT)
+            except OSError:
+                pass
         if IS_WIN:
             subprocess.run(["schtasks", "/Delete", "/F", "/TN", TASK_NAME], capture_output=True, creationflags=NOWIN)
         return self.task_status()
 
+    def _mac_task_create(self, t):
+        """macOS: LaunchAgent chạy tool --auto mỗi ngày đúng giờ (máy đang bật / đăng nhập)."""
+        import plistlib
+        exe = os.environ.get("QGI_EXE")
+        if not exe or not os.path.exists(exe):
+            return {"ok": False, "msg": "Không tìm thấy QuetGiaIPhone.app"}
+        h, m = (int(x) for x in t.split(":"))
+        os.makedirs(os.path.dirname(MAC_AGENT), exist_ok=True)
+        subprocess.run(["launchctl", "unload", MAC_AGENT], capture_output=True)
+        with open(MAC_AGENT, "wb") as f:
+            plistlib.dump({"Label": "vn.duyanh.quetgiaiphone", "ProgramArguments": [exe, "--auto"],
+                           "StartCalendarInterval": {"Hour": h, "Minute": m}, "RunAtLoad": False}, f)
+        r = subprocess.run(["launchctl", "load", MAC_AGENT], capture_output=True, text=True)
+        return {"ok": r.returncode == 0, "msg": (r.stdout or r.stderr).strip()}
+
     def task_status(self):
+        if IS_MAC:
+            if os.path.exists(MAC_AGENT):
+                return {"on": True, "text": f"Đang BẬT – quét mỗi ngày lúc {self.e.cfg.get('auto_time')}"}
+            return {"on": False, "text": "Đang TẮT"}
         if not IS_WIN:
             return {"on": False, "text": "Lịch quét chỉ có trên Windows"}
         r = subprocess.run(["schtasks", "/Query", "/TN", TASK_NAME, "/FO", "LIST"], capture_output=True,
@@ -424,6 +453,8 @@ class Api:
         try:
             if IS_WIN:
                 os.startfile(u)           # noqa: S606
+            elif IS_MAC:
+                subprocess.Popen(["open", u])
             else:
                 webbrowser.open(u)
             return True
@@ -434,4 +465,6 @@ class Api:
         p = p or app_dir()
         if IS_WIN:
             os.startfile(p)               # noqa: S606
+        elif IS_MAC:
+            subprocess.Popen(["open", p])
         return True

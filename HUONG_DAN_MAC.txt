@@ -1,0 +1,18 @@
+QUÉT GIÁ iPHONE – BẢN macOS (Mac Intel)
+========================================
+
+CÀI ĐẶT (1 lần)
+1. Máy cần có Google Chrome hoặc Microsoft Edge (tool dùng để hiện giao diện và bấm nút màu của 24hStore, FPT, Hoàng Hà).
+2. Giải nén file zip -> kéo QuetGiaIPhone.app vào thư mục Applications (Ứng dụng).
+3. Mở Terminal (Ứng dụng > Tiện ích > Terminal), dán dòng sau rồi Enter:
+       xattr -dr com.apple.quarantine /Applications/QuetGiaIPhone.app
+   (cho macOS biết đây là app bạn tin dùng – app chưa có chữ ký Apple)
+4. Mở QuetGiaIPhone trong Applications. Lần đầu nếu macOS vẫn chặn: chuột phải vào app > Mở (Open) > Mở.
+
+DÙNG
+- Giống hệt bản Windows: 7 shop, cấu hình đã chốt tích hợp sẵn, tự quét, copy dán Excel/Google Sheet (giữ chữ đỏ).
+- Giao diện mở trong cửa sổ riêng của Chrome/Edge. Đóng cửa sổ đó là tool tắt.
+- Dữ liệu (giá, cài đặt, thư mục Cấu hình): ~/Library/Application Support/QuetGiaIPhone
+  (Cài đặt > nút mở thư mục). Cập nhật bản mới không mất dữ liệu.
+- Cập nhật: nút "⟳ Kiểm tra cập nhật" (app phải nằm trong Applications).
+- Nhật ký khởi động khi có lỗi: ~/Library/Application Support/QuetGiaIPhone/khoidong.log
