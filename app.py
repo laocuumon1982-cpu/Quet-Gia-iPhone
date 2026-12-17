@@ -119,6 +119,18 @@ def _no_translate(prof):
             json.dump(data, fh)
     except Exception:            # noqa: BLE001
         pass
+    try:      # đóng cửa sổ là Edge của tool tắt hẳn (không chạy nền) -> tool biết để thoát
+        f = os.path.join(prof, "Local State")
+        data = {}
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                data = json.load(fh)
+        data.setdefault("background_mode", {})["enabled"] = False
+        data.setdefault("browser", {})["enable_spellchecking"] = False
+        with open(f, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+    except Exception:            # noqa: BLE001
+        pass
 
 
 def open_window(url):
@@ -133,7 +145,11 @@ def open_window(url):
     _no_translate(prof)
     args = [exe, f"--app={url}", f"--user-data-dir={prof}", "--start-maximized",
             "--no-first-run", "--no-default-browser-check", "--lang=vi",
-            "--disable-features=Translate,TranslateUI,msEdgeTranslate,msTranslateOnLoad,EdgeTranslate"]
+            "--disable-features=Translate,TranslateUI,msEdgeTranslate,msTranslateOnLoad,EdgeTranslate,"
+            "IntensiveWakeUpThrottling,CalculateNativeWinOcclusion",
+            # thu nhỏ / để lâu không bị Edge "ngủ" -> vẫn gửi ping đều, tool không tự tắt
+            "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+            "--disable-backgrounding-occluded-windows"]
     try:
         return subprocess.Popen(args, creationflags=0x08000000 if os.name == "nt" else 0)
     except Exception:            # noqa: BLE001
@@ -181,11 +197,22 @@ def main():
     proc = open_window(url)
     api.ui_pid = proc.pid if proc else None      # để trình cập nhật đóng cửa sổ cũ
     # Tool chạy tới khi đóng cửa sổ: giao diện gửi "ping" mỗi 3 giây; mất ping 20 giây (và không đang quét) thì thoát.
+    # Cửa sổ còn mở (tiến trình Edge riêng còn chạy) thì KHÔNG thoát, dù lâu không có ping
+    # (cửa sổ thu nhỏ, máy ngủ qua đêm…). Chỉ khi không theo dõi được tiến trình Edge mới dựa vào ping.
     time.sleep(8)
+    t_prev = time.monotonic()
     while True:
         time.sleep(2)
+        now = time.monotonic()
+        if now - t_prev > 30:                      # máy vừa ngủ / treo lâu -> tính lại từ đầu
+            eng.last_ping = time.time()
+        t_prev = now
+        if eng.running:
+            continue
         idle = time.time() - eng.last_ping
-        if idle > 20 and not eng.running:
+        if proc is not None and proc.poll() is None and idle < 4 * 3600:
+            continue                               # cửa sổ tool vẫn mở
+        if idle > (20 if proc is not None else 600):
             break
     eng.stop_req = True
     srv.shutdown()

@@ -172,3 +172,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 
 ## Bản 2.9.17
 - Bảng so sánh: cột ★ Hoàng Phát 360 cố định cạnh cột Dung lượng khi kéo thanh trượt ngang (có bóng mờ ngăn cách), đúng cả khi phóng to / thu nhỏ.
+
+## Bản 2.9.18
+- Sửa lỗi "Failed to fetch": tool không còn tự tắt phần chạy nền khi cửa sổ bị thu nhỏ lâu hoặc máy ngủ qua đêm (Edge làm chậm "ping" -> tool tưởng cửa sổ đã đóng). Giờ tool theo dõi chính tiến trình cửa sổ; tắt chế độ làm chậm nền của Edge; phát hiện máy vừa ngủ dậy.
+- Nếu phần chạy nền thật sự đã tắt: hiện thông báo rõ "Tool đã tắt – đóng cửa sổ rồi mở lại" thay vì "Failed to fetch".

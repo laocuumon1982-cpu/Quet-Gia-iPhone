@@ -5,13 +5,34 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 async function api(name, ...args) {
-  const r = await fetch("/api/" + name, {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Token": window.API_TOKEN || "" },
-    body: JSON.stringify(args)
-  });
+  let r;
+  try {
+    r = await fetch("/api/" + name, {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Token": window.API_TOKEN || "" },
+      body: JSON.stringify(args)
+    });
+  } catch (e) {
+    _fails = name === "state" ? _fails + 1 : 3;
+    if (_fails >= 3 && !window._updating && name !== "update_status") offline();
+    throw new Error("Tool đã tắt – đóng cửa sổ này rồi mở lại QuetGiaIPhone.exe");
+  }
+  _fails = 0;
   const j = await r.json();
   if (j && j.__err) throw new Error(j.__err);
   return j;
+}
+
+let _offShown = false, _fails = 0;
+function offline() {
+  if (_offShown) return;
+  _offShown = true;
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:grid;place-items:center";
+  d.innerHTML = `<div style="background:#fff;color:#111;border-radius:14px;padding:24px 28px;max-width:420px;font:15px Segoe UI,Arial;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+    <b style="font-size:17px">Tool đã tắt</b><br><br>Phần chạy nền của tool không còn hoạt động nên không lấy / copy giá được.<br>
+    Hãy <b>đóng cửa sổ này</b> rồi mở lại <b>QuetGiaIPhone.exe</b>.<br><br>
+    <button style="padding:8px 18px;border-radius:8px;border:0;background:#dc2626;color:#fff;font-weight:700;cursor:pointer" onclick="window.close()">Đóng cửa sổ</button></div>`;
+  document.body.appendChild(d);
 }
 
 function toast(msg, err) {
@@ -686,6 +707,7 @@ function showUpdate() {
   });
 }
 async function pollUpdate() {
+  window._updating = true;
   dialog("Đang cập nhật…", `<div class="updbar"><i id="updBar"></i></div><div class="hint" id="updSt">Đang tải…</div>`);
   $("#dlgNo").hidden = true;
   const t = setInterval(async () => {
