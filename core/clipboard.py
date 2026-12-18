@@ -80,35 +80,77 @@ def _win_set(text, html_fragment):
 
 
 def table_to_html(rows):
-    """rows: list các hàng, mỗi ô là dict {text, bold, red, bg, fg, span}."""
+    """rows: list các hàng, mỗi ô là dict {text, bold, red, bg, fg, span, rowspan, align, size, w, h, css}.
+    Excel / Google Sheet giữ màu nền, màu chữ, đậm, viền, gộp ô; Excel giữ cả độ rộng cột + chiều cao hàng."""
+    # độ rộng cột: lấy theo ô đầu tiên có "w" ở mỗi cột
+    widths = {}
+    pending = {}                       # cột bị rowspan chiếm ở các hàng sau
+    for ri, row in enumerate(rows):
+        col = 0
+        for c in row:
+            while pending.get((ri, col)):
+                col += 1
+            span = c.get("span", 1)
+            if c.get("w") and span == 1 and col not in widths:
+                widths[col] = c["w"]
+            for k in range(1, c.get("rowspan", 1)):
+                for x in range(span):
+                    pending[(ri + k, col + x)] = True
+            col += span
     out = ['<table style="border-collapse:collapse;font-family:Arial;font-size:10pt">']
+    if widths:
+        ncol = max(widths) + 1
+        out.append("".join(f'<col width="{widths.get(k, 105)}" style="width:{widths.get(k, 105)}px">' for k in range(ncol)))
     for row in rows:
-        out.append("<tr>")
+        h = max((c.get("h", 0) for c in row), default=0)
+        out.append(f'<tr style="height:{h}px">' if h else "<tr>")
         for c in row:
             # mso-number-format '@' = ô dạng chữ: Excel giữ nguyên "61.990" (không hiểu thành số thập phân 61,99)
-            st = ["border:1px solid #bfbfbf", "padding:2px 6px", "text-align:center", "mso-number-format:'\\@'"]
+            st = ["border:1px solid #c7ccd4", "padding:2px 6px", "text-align:" + c.get("align", "center"),
+                  "vertical-align:middle", "mso-number-format:'\\@'", "white-space:nowrap"]
             if c.get("bold"):
                 st.append("font-weight:bold")
             if c.get("red"):
-                st.append("color:#ff0000")
+                st.append("color:#e0262a")
             elif c.get("fg"):
                 st.append(f"color:{c['fg']}")
             if c.get("bg"):
                 st.append(f"background:{c['bg']}")
-            span = f' colspan="{c["span"]}"' if c.get("span", 1) > 1 else ""
-            out.append(f'<td{span} style="{";".join(st)}">{_html.escape(str(c.get("text", "")))}</td>')
+            if c.get("size"):
+                st.append(f"font-size:{c['size']}pt")
+            if c.get("w"):
+                st.append(f"width:{c['w']}px")
+            if c.get("css"):
+                st.append(c["css"])
+            attr = f' colspan="{c["span"]}"' if c.get("span", 1) > 1 else ""
+            attr += f' rowspan="{c["rowspan"]}"' if c.get("rowspan", 1) > 1 else ""
+            if c.get("bg"):
+                attr += f' bgcolor="{c["bg"]}"'
+            out.append(f'<td{attr} style="{";".join(st)}">{_html.escape(str(c.get("text", "")))}</td>')
         out.append("</tr>")
     out.append("</table>")
     return "".join(out)
 
 
 def table_to_text(rows):
-    lines = []
-    for row in rows:
-        cells = []
+    """Văn bản tab – tính cả ô gộp ngang (span) và gộp dọc (rowspan) để cột không bị lệch."""
+    lines, pending = [], {}
+    for ri, row in enumerate(rows):
+        cells, col = [], 0
         for c in row:
+            while pending.pop((ri, col), False):
+                cells.append("")
+                col += 1
+            span = c.get("span", 1)
             cells.append(str(c.get("text", "")))
-            cells.extend([""] * (c.get("span", 1) - 1))
+            cells.extend([""] * (span - 1))
+            for k in range(1, c.get("rowspan", 1)):
+                for x in range(span):
+                    pending[(ri + k, col + x)] = True
+            col += span
+        while pending.pop((ri, col), False):
+            cells.append("")
+            col += 1
         lines.append("\t".join(cells))
     return "\r\n".join(lines)
 

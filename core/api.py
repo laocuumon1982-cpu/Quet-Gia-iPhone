@@ -211,12 +211,13 @@ class Api:
             ms = build_compare(rows, self.e.db.shops())
             if models:
                 ms = [m for m in ms if m["model"] in models]
+            alt = self.e.cfg.get("xen_ke_shop", True) is not False
             all_rows = []
             for k, m in enumerate(ms):
-                if k:
-                    all_rows.append([{"text": ""}])
-                all_rows.extend(compare_to_cells(m, unit))
-            html = "".join(table_to_html(compare_to_cells(m, unit)) + "<br>" for m in ms)
+                if k:      # 1 hàng trống không viền giữa các nhóm
+                    all_rows.append([{"text": "", "h": 16, "css": "border:none;background:none"}])
+                all_rows.extend(compare_to_cells(m, unit, alt))
+            html = table_to_html(all_rows)          # 1 bảng duy nhất -> Excel giữ độ rộng cột cho mọi nhóm
             text = table_to_text(all_rows)
             ok = set_clipboard(text, html) if IS_WIN else False
             return {"ok": ok, "text": text, "html": html, "n": len(ms)}

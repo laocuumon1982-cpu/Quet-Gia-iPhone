@@ -189,33 +189,56 @@ def build_compare(rows, shop_order=None):
     return models
 
 
-def compare_to_cells(m, unit="nghin"):
-    """Bảng so sánh 1 model -> hàng ô cho copy (có gộp ô tên shop)."""
+MY_SHOP = "Hoàng Phát 360"
+_W_CAP, _W_PRICE = 95, 105      # độ rộng cột (px) khi dán sang Excel (cột RẺ NHẤT là cột cuối nên chữ tự tràn sang phải)
+
+
+def compare_to_cells(m, unit="nghin", alt=True):
+    """Bảng so sánh 1 model -> hàng ô cho copy, tô màu giống bảng trong tool
+    (cột Hoàng Phát xanh, 2 tông nền xen kẽ theo shop, ô rẻ nhất viền xanh, giá tăng nền hồng / giảm nền xanh lá)."""
     shops = m["shops"]
     show_best = len(shops) > 1
     total = 1 + sum(max(1, len(s["colors"])) for s in shops) + (1 if show_best else 0)
-    rows = [[{"text": m["model"].upper(), "bold": True, "bg": "#595959", "fg": "#ffffff", "span": total}]]
-    r1 = [{"text": "Dung lượng", "bold": True, "bg": "#a6a6a6", "fg": "#ffffff"}]
-    r2 = [{"text": "", "bg": "#a6a6a6"}]
-    for s in shops:
-        r1.append({"text": s["doi_thu"], "bold": True, "bg": "#7f7f7f", "fg": "#ffffff", "span": max(1, len(s["colors"]))})
-        r2 += [{"text": c.upper(), "bold": True, "bg": "#d9d9d9"} for c in (s["colors"] or [""])]
+    title = m["model"].upper() + "    " + " · ".join(s["doi_thu"] for s in shops)
+    rows = [[{"text": title, "bold": True, "bg": "#3f4654", "fg": "#ffffff", "span": total, "align": "left",
+              "size": 12, "h": 32, "css": "border-bottom:3px solid #dc2626"}]]
+    hdr = {"bold": True, "bg": "#eef0f4", "fg": "#4b5563", "size": 10}
+    r1 = [dict(hdr, text="Dung lượng", rowspan=2, align="left", w=_W_CAP, h=30)]
+    r2 = []
+    for k, s in enumerate(shops):
+        mine = s["doi_thu"] == MY_SHOP
+        zb = k % 2 == 1
+        shop_bg = "#1d4ed8" if mine else ("#8a5a10" if (alt and zb) else "#565e6b")
+        col_bg = "#dbe6fb" if mine else ("#fbeed3" if alt and zb else ("#e4ecfb" if alt else "#eef0f4"))
+        r1.append({"text": ("★ " if mine else "") + s["doi_thu"], "bold": True, "bg": shop_bg, "fg": "#ffffff",
+                   "span": max(1, len(s["colors"])), "css": "border-left:2px solid #ffffff"})
+        for j, c in enumerate(s["colors"] or [""]):
+            r2.append(dict(hdr, text=c.upper(), bg=col_bg, w=_W_PRICE, h=28,
+                           css="border-left:2px solid #6b7280" if j == 0 else ""))
     if show_best:
-        r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff"})
-        r2.append({"text": "", "bg": "#16a34a"})
+        r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff", "rowspan": 2})
     rows += [r1, r2]
     for cap in m["caps"]:
         best = m["best"].get(cap)
-        row = [{"text": cap}]
-        for s in shops:
+        row = [{"text": cap, "bold": True, "fg": "#4b5563", "bg": "#ffffff", "align": "left", "h": 28}]
+        for k, s in enumerate(shops):
+            mine = s["doi_thu"] == MY_SHOP
+            zb = k % 2 == 1
+            base = "#eef3fd" if mine else ("#fff7e8" if alt and zb else ("#f3f7ff" if alt else "#ffffff"))
             cells = s["cells"].get(cap, {})
-            for c in (s["colors"] or [""]):
+            for j, c in enumerate(s["colors"] or [""]):
                 r = cells.get(c)
                 v, ok = cell_price(r)
-                is_best = bool(len(shops) > 1 and best and r and ok and r["gia"] == best[0])
-                row.append({"text": fmt_price(v, unit) if r else "", "red": not ok, "bold": True,
-                            "bg": "#dcf3e3" if is_best else None})
+                bg, css = base, ("border-left:2px solid #6b7280" if j == 0 else "")
+                if r and ok and r["gia"] and r.get("gia_truoc") and r["gia"] != r["gia_truoc"]:
+                    bg = "#fde4e4" if r["gia"] > r["gia_truoc"] else "#ddf5e5"
+                if show_best and best and r and ok and r["gia"] == best[0]:
+                    bg, css = "#d6f1de", "border:2px solid #16a34a"
+                txt = fmt_price(v, unit) if r else "–"
+                row.append({"text": txt, "red": bool(r) and not ok, "bold": bool(r), "bg": bg, "css": css,
+                            "fg": None if r else "#9ca3af"})
         if show_best:
-            row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True, "fg": "#15803d"})
+            row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True,
+                        "fg": "#15803d", "bg": "#e3f3e8", "align": "left"})
         rows.append(row)
     return rows

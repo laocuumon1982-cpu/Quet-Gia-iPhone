@@ -299,7 +299,7 @@ async function copyGroups(models, cmp) {
     toast(ok ? `Đã copy ${r.n} nhóm – dán vào Google Sheet / Excel (giữ chữ đỏ)` : "Không copy được", !ok);
   } catch (e) { toast(e.message, true); }
 }
-$("#bCopyAll").onclick = () => copyGroups(null);
+$("#bCopyAll").onclick = () => copyGroups(null, view === "cmp" && !!(gData.compare && gData.compare.length));
 
 /* ---- phóng to / thu nhỏ bảng giá */
 let zoom = 1;
