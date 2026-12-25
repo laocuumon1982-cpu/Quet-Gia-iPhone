@@ -510,3 +510,10 @@ body.dark .gtab.xk :where(td.zB:not(.mine)){background:#2a2416}
 body.dark .gtab.xk :where(th.zA:not(.shop):not(.mine)){background:#1d2a48}
 body.dark .gtab.xk :where(th.zB:not(.shop):not(.mine)){background:#352c19}
 .gtab.xk th.shop.zB:not(.mine){background:linear-gradient(180deg,#9a6b1f,#7c5313)}
+
+/* RẺ NHẤT chia theo màu */
+.gtab th.bestcol{background:color-mix(in srgb,#16a34a 22%,var(--card));color:#166534}
+body.dark .gtab th.bestcol{color:#86efac}
+.gtab th.bsep,.gtab td.bsep{border-left:2px solid #16a34a}
+.gtab td.bestc{text-align:center}
+.gtab td.bestc small{display:block;margin-left:0;font-size:10.5px}

@@ -210,3 +210,7 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 - Copy bảng so sánh (nút 📋 Copy từng model và "Copy tất cả" khi đang xem So sánh) giữ màu giống trong tool: thanh tiêu đề, cột ★ Hoàng Phát 360 xanh, 2 tông nền xen kẽ theo shop, ô rẻ nhất viền xanh, giá tăng nền hồng / giảm nền xanh lá, hết hàng chữ đỏ, gộp ô tên shop.
 - Excel giữ luôn độ rộng cột và chiều cao hàng; Google Sheet giữ màu, viền, chữ đậm, gộp ô (Google Sheet tự đặt độ rộng cột).
 - Copy tất cả gộp thành 1 bảng, các nhóm cách nhau 1 hàng trống; giá vẫn là dạng chữ nên không mất số 0.
+
+## Bản 2.9.29
+- Bảng so sánh: cột **RẺ NHẤT** chia theo từng màu (mỗi màu 1 cột: giá thấp nhất còn hàng + tên shop). Các shop cùng giá thì để trống. Copy sang Excel / Google Sheet cũng chia theo màu (giá và tên shop 2 dòng trong 1 ô).
+- Bản macOS chạy trực tiếp trên chip Apple M (M1–M4), không cần Rosetta; vẫn chạy trên Mac Intel (app có sẵn 2 bộ chạy, tự chọn).

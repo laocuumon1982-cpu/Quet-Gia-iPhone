@@ -170,6 +170,9 @@ class Api:
             for m in build_compare(rows, order):
                 compare.append({"model": m["model"], "caps": m["caps"],
                                 "best": {k: list(v) if v else None for k, v in m["best"].items()},
+                                "bcolors": m["bcolors"],
+                                "best_c": {k: {c: list(v) if v else None for c, v in row.items()}
+                                           for k, row in m["best_c"].items()},
                                 "shops": [{"doi_thu": sh["doi_thu"], "colors": sh["colors"],
                                            "cells": {cap: {c: _row_out(r) for c, r in cs.items()}
                                                      for cap, cs in sh["cells"].items()}} for sh in m["shops"]]})

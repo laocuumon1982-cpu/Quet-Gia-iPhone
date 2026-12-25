@@ -120,13 +120,15 @@ def table_to_html(rows):
                 st.append(f"font-size:{c['size']}pt")
             if c.get("w"):
                 st.append(f"width:{c['w']}px")
+            if c.get("wrap"):
+                st.append("white-space:normal")
             if c.get("css"):
                 st.append(c["css"])
             attr = f' colspan="{c["span"]}"' if c.get("span", 1) > 1 else ""
             attr += f' rowspan="{c["rowspan"]}"' if c.get("rowspan", 1) > 1 else ""
             if c.get("bg"):
                 attr += f' bgcolor="{c["bg"]}"'
-            out.append(f'<td{attr} style="{";".join(st)}">{_html.escape(str(c.get("text", "")))}</td>')
+            out.append(f'<td{attr} style="{";".join(st)}">{c["html"] if c.get("html") else _html.escape(str(c.get("text", "")))}</td>')
         out.append("</tr>")
     out.append("</table>")
     return "".join(out)

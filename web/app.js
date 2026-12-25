@@ -204,12 +204,14 @@ function renderGroups() {
 function renderCompare() {
   const box = $("#ggrid");
   box.innerHTML = gData.compare.map((m, mi) => {
+    const bcols = m.bcolors || [];                                        // RẺ NHẤT chia theo màu
     const zc = sh => (m.shops.indexOf(sh) % 2 ? " zB" : " zA");          // 2 tông nền xen kẽ theo shop
     const h1 = `<tr><th rowspan="2">Dung lượng</th>` + m.shops.map(sh =>
       `<th class="shop${sh.doi_thu === MY_SHOP ? " mine" : ""}${zc(sh)}" colspan="${Math.max(1, sh.colors.length)}">${sh.doi_thu === MY_SHOP ? "★ " : ""}${esc(sh.doi_thu)}</th>`).join("") +
-      (m.shops.length > 1 ? `<th class="best" rowspan="2">RẺ NHẤT</th>` : "") + `</tr>`;
+      (m.shops.length > 1 ? `<th class="best" colspan="${Math.max(1, bcols.length)}">RẺ NHẤT</th>` : "") + `</tr>`;
     const h2 = `<tr>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) =>
-      `<th class="${k === 0 ? "sep" : ""}${sh.doi_thu === MY_SHOP ? " mine" : ""}${zc(sh)}">${esc(c.toUpperCase())}</th>`).join("")).join("") + `</tr>`;
+      `<th class="${k === 0 ? "sep" : ""}${sh.doi_thu === MY_SHOP ? " mine" : ""}${zc(sh)}">${esc(c.toUpperCase())}</th>`).join("")).join("") +
+      (m.shops.length > 1 ? (bcols.length ? bcols : [""]).map((c, k) => `<th class="bestcol${k === 0 ? " bsep" : ""}">${esc(c.toUpperCase())}</th>`).join("") : "") + `</tr>`;
     const body = m.caps.map(cap => {
       const best = m.best[cap];
       return `<tr><td>${esc(cap)}</td>` + m.shops.map(sh => (sh.colors.length ? sh.colors : [""]).map((c, k) => {
@@ -219,7 +221,10 @@ function renderCompare() {
         const isb = m.shops.length > 1 && best && r.gia === best[0] && i.ok ? " isbest" : "";
         return `<td class="${i.cls}${sep}${isb}" title="${esc(sh.doi_thu + " · " + i.tip + "\nBấm: copy · Bấm đúp: mở web")}" data-copy="${esc(txt)}" data-url="${esc(r.url)}">${txt || "<small>" + esc(r.trang_thai) + "</small>"}${i.ar}</td>`;
       }).join("")).join("") +
-        (m.shops.length > 1 ? `<td class="bestc">${best ? `${money(best[0], unit)}<small>${esc(best[1])}</small>` : ""}</td>` : "") + `</tr>`;
+        (m.shops.length > 1 ? (bcols.length ? bcols : [""]).map((c, k) => {
+          const b = ((m.best_c || {})[cap] || {})[c];
+          return `<td class="bestc${k === 0 ? " bsep" : ""}">${b ? `${money(b[0], unit)}<small>${esc(b[1])}</small>` : ""}</td>`;
+        }).join("") : "") + `</tr>`;
     }).join("");
     return `<div class="gcard"><div class="gh"><b>${esc(m.model.toUpperCase())}</b>
       <small>${m.shops.map(x => esc(x.doi_thu)).join(" · ")}</small>

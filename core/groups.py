@@ -1,4 +1,5 @@
 """Gom bảng giá thành nhóm theo model (giống bảng SO GIÁ): mỗi nhóm có hàng màu, các hàng dung lượng."""
+import html as _h
 import unicodedata
 
 from .db import cap_value
@@ -186,10 +187,34 @@ def build_compare(rows, shop_order=None):
                 if len(mins) > 1 and len(who) < len(mins):
                     best = (low, ", ".join(who))
             m["best"][cap] = best
+        # RẺ NHẤT theo từng màu: giá thấp nhất (còn hàng) của mỗi màu giữa các shop
+        seen = {}
+        for s in m["shops"]:
+            for c in s["colors"]:
+                seen.setdefault(c, len(seen))
+        m["bcolors"] = sorted(seen, key=lambda c: (color_rank(c, m["model"]), seen[c]))
+        m["best_c"] = {}
+        for cap in m["caps"]:
+            row = {}
+            for c in m["bcolors"]:
+                prices = {}
+                for s in m["shops"]:
+                    r = s["cells"].get(cap, {}).get(c)
+                    if r and r["gia"] and r["trang_thai"] == "Còn hàng":
+                        prices[s["doi_thu"]] = r["gia"]
+                best = None
+                if len(prices) > 1:
+                    low = min(prices.values())
+                    who = [sh for sh, v in prices.items() if v == low]
+                    if len(who) < len(prices):          # các shop cùng giá -> để trống
+                        best = (low, ", ".join(who))
+                row[c] = best
+            m["best_c"][cap] = row
     return models
 
 
 MY_SHOP = "Hoàng Phát 360"
+_esc = _h.escape
 _W_CAP, _W_PRICE = 95, 105      # độ rộng cột (px) khi dán sang Excel (cột RẺ NHẤT là cột cuối nên chữ tự tràn sang phải)
 
 
@@ -198,7 +223,9 @@ def compare_to_cells(m, unit="nghin", alt=True):
     (cột Hoàng Phát xanh, 2 tông nền xen kẽ theo shop, ô rẻ nhất viền xanh, giá tăng nền hồng / giảm nền xanh lá)."""
     shops = m["shops"]
     show_best = len(shops) > 1
-    total = 1 + sum(max(1, len(s["colors"])) for s in shops) + (1 if show_best else 0)
+    bcols = m.get("bcolors") or []
+    nb = max(1, len(bcols))
+    total = 1 + sum(max(1, len(s["colors"])) for s in shops) + (nb if show_best else 0)
     title = m["model"].upper() + "    " + " · ".join(s["doi_thu"] for s in shops)
     rows = [[{"text": title, "bold": True, "bg": "#3f4654", "fg": "#ffffff", "span": total, "align": "left",
               "size": 12, "h": 32, "css": "border-bottom:3px solid #dc2626"}]]
@@ -216,7 +243,11 @@ def compare_to_cells(m, unit="nghin", alt=True):
             r2.append(dict(hdr, text=c.upper(), bg=col_bg, w=_W_PRICE, h=28,
                            css="border-left:2px solid #6b7280" if j == 0 else ""))
     if show_best:
-        r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff", "rowspan": 2})
+        r1.append({"text": "RẺ NHẤT", "bold": True, "bg": "#16a34a", "fg": "#ffffff", "span": nb,
+                   "css": "border-left:2px solid #ffffff"})
+        for j, c in enumerate(bcols or [""]):
+            r2.append(dict(hdr, text=c.upper(), bg="#cdeed8", fg="#166534", h=28,
+                           css="border-left:2px solid #16a34a" if j == 0 else ""))
     rows += [r1, r2]
     for cap in m["caps"]:
         best = m["best"].get(cap)
@@ -238,7 +269,15 @@ def compare_to_cells(m, unit="nghin", alt=True):
                 row.append({"text": txt, "red": bool(r) and not ok, "bold": bool(r), "bg": bg, "css": css,
                             "fg": None if r else "#9ca3af"})
         if show_best:
-            row.append({"text": f"{fmt_price(best[0], unit)} – {best[1]}" if best else "", "bold": True,
-                        "fg": "#15803d", "bg": "#e3f3e8", "align": "left"})
+            bc = m.get("best_c", {}).get(cap, {})
+            for j, c in enumerate(bcols or [""]):
+                b = bc.get(c)
+                # 2 dòng trong 1 ô: giá + tên shop (chữ nhỏ) -> vừa độ rộng cột giá
+                html = (f'{_esc(fmt_price(b[0], unit))}<br style="mso-data-placement:same-cell">'
+                        f'<span style="font-size:8pt;font-weight:normal;color:#4b5563">{_esc(b[1])}</span>') if b else ""
+                row.append({"text": f"{fmt_price(b[0], unit)} – {b[1]}" if b else "", "html": html, "bold": True,
+                            "fg": "#15803d", "bg": "#e3f3e8", "wrap": True,
+                            "css": "border-left:2px solid #16a34a" if j == 0 else ""})
+            row[0]["h"] = 40
         rows.append(row)
     return rows

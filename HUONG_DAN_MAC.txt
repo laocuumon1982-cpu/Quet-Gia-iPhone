@@ -16,3 +16,9 @@ DÙNG
   (Cài đặt > nút mở thư mục). Cập nhật bản mới không mất dữ liệu.
 - Cập nhật: nút "⟳ Kiểm tra cập nhật" (app phải nằm trong Applications).
 - Nhật ký khởi động khi có lỗi: ~/Library/Application Support/QuetGiaIPhone/khoidong.log
+
+CHIP APPLE M (M1, M2, M3, M4)
+- Từ bản 2.9.29 app chạy thẳng trên chip M, không cần cài Rosetta.
+- Lần đầu mở nếu macOS báo "không thể mở", vào Terminal chạy:
+    xattr -cr /Applications/QuetGiaIPhone.app
+  rồi bấm đúp lại vào app (hoặc chuột phải > Mở).
