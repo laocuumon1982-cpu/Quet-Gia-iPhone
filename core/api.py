@@ -52,6 +52,7 @@ class Engine:
         self.last_msg = ""
         self.next_auto = 0.0              # thời điểm (epoch) lần tự quét tiếp theo
         self.last_ping = time.time()
+        self.notifier = None              # hàm (tiêu đề, nội dung) hiện thông báo góc phải
 
     # ---- tự quét mỗi N phút (khi tool đang mở)
     def schedule_next(self, from_now=True):
@@ -74,6 +75,20 @@ class Engine:
                     logging.info(f"auto loop: {ex}")
         threading.Thread(target=loop, daemon=True).start()
 
+    def notify_cheaper(self):
+        """Quét xong: có giá đối thủ rẻ hơn Hoàng Phát 360 -> thông báo pop-up góc phải."""
+        if not self.cfg.get("bao_re_hon", True) or not self.notifier:
+            return
+        try:
+            from .groups import cheaper_than_mine, cheaper_message
+            items = cheaper_than_mine(self.db.latest_table(self.cfg.get("thu_tu_model")))
+            if items:
+                self.log(f"🔔 Có {len(items)} giá rẻ hơn Hoàng Phát 360")
+                self.notifier(f"⚠ {len(items)} giá rẻ hơn Hoàng Phát 360",
+                              cheaper_message(items, self.cfg.get("don_vi_copy", "nghin")))
+        except Exception as ex:           # noqa: BLE001
+            logging.info(f"notify: {ex}")
+
     def log(self, msg):
         with self.lock:
             self.n += 1
@@ -94,6 +109,8 @@ class Engine:
                 sid, n, e = run_scan(self.db, cfg, log=self.log, stop_flag=lambda: self.stop_req,
                                      progress=lambda i, t, u: self.prog.update(i=i, n=t, url=u))
                 self.last_msg = f"Đã quét {n} giá, {e} lỗi"
+                if not self.stop_req:
+                    self.notify_cheaper()
                 do_sync = cfg.get("auto_sync_after_scan") if sync_after is None else sync_after
                 if do_sync and cfg.get("sheet_webapp_url"):
                     ok, msg = sync(self.db, cfg, sid)
@@ -238,6 +255,16 @@ class Api:
         ok = set_clipboard(text, html) if IS_WIN else False
         return {"ok": ok, "text": text, "html": html, "n": len(gs)}
 
+    def _exit_now(self):
+        t = getattr(self.e, "tray", None)
+        if t:                              # gỡ biểu tượng khay trước khi thoát (tránh biểu tượng "ma")
+            try:
+                t.stop()
+                time.sleep(0.4)
+            except Exception:              # noqa: BLE001
+                pass
+        os._exit(0)
+
     def copy_text(self, text):
         return {"ok": set_clipboard(text) if IS_WIN else False}
 
@@ -304,7 +331,7 @@ class Api:
         info = getattr(self, "_upd", None) or updater.check()
         if not info.get("co_ban_moi"):
             raise ValueError("Đang dùng bản mới nhất")
-        return updater.start(info, self.e.log, on_exit=lambda: os._exit(0), kill_pids=[getattr(self, 'ui_pid', None)])
+        return updater.start(info, self.e.log, on_exit=self._exit_now, kill_pids=[getattr(self, 'ui_pid', None)])
 
     def update_status(self):
         return dict(updater.state)

@@ -173,10 +173,78 @@ def already_running():
 def auto_mode():
     eng = Engine()
     logging.info("=== Quét tự động (lịch Windows) ===")
+    tray = None
+    if os.name == "nt":
+        try:
+            from core import tray as T
+            tray = T.Tray(resource("icon.ico")).start()
+            eng.notifier = tray.notify
+        except Exception as ex:      # noqa: BLE001
+            logging.info(f"tray: {ex}")
+    elif sys.platform == "darwin":
+        from core.tray import mac_notify
+        eng.notifier = mac_notify
     eng.scan()
     time.sleep(1)
     while eng.running:
         time.sleep(1)
+    if tray:
+        time.sleep(15)              # để thông báo kịp hiện rồi mới gỡ biểu tượng
+        tray.stop()
+        time.sleep(0.5)
+
+
+def setup_tray(eng, url, state):
+    """Windows: biểu tượng khay + thu nhỏ cửa sổ là ẩn xuống khay. state: dict dùng chung với main()."""
+    from core import tray as T
+
+    def show():
+        ws = [h for h in state.get("hidden", []) if T.is_window(h)] or T.find_tool_windows()
+        if ws:
+            for h in ws:
+                T.show_window(h)
+            state["hidden"] = []
+        else:                                    # cửa sổ đã đóng -> mở lại
+            p = open_window(url)
+            if p:
+                state["proc"] = p
+
+    def scan_now():
+        if not eng.running:
+            eng.log("▶ Quét ngay (từ khay hệ thống)")
+            eng.scan()
+
+    def quit_tool():
+        for h in set(state.get("hidden", []) + T.find_tool_windows()):
+            T.close_window(h)
+        state["quit"] = True
+
+    tray = T.Tray(resource("icon.ico"), on_click=show,
+                  menu=[("Mở Quét Giá iPhone", show), ("Quét ngay", scan_now), ("-", None), ("Thoát", quit_tool)],
+                  tip="Quét Giá iPhone – bấm để mở").start()
+    eng.notifier = tray.notify
+    told = {"v": False}
+
+    def watch():                                 # cửa sổ bị thu nhỏ -> ẩn xuống khay
+        while not state.get("quit"):
+            time.sleep(0.4)
+            if not eng.cfg.get("khay_he_thong", True):
+                continue
+            try:
+                for h in T.find_tool_windows():
+                    if T.is_minimized(h):
+                        T.hide_window(h)
+                        state.setdefault("hidden", [])
+                        if h not in state["hidden"]:
+                            state["hidden"].append(h)
+                        if not told["v"]:
+                            told["v"] = True
+                            tray.notify("Quét Giá iPhone vẫn đang chạy",
+                                        "Tool đã ẩn xuống khay hệ thống. Bấm biểu tượng ở góc phải để mở lại.")
+            except Exception as ex:      # noqa: BLE001
+                logging.info(f"tray watch: {ex}")
+    threading.Thread(target=watch, daemon=True).start()
+    return tray
 
 
 def main():
@@ -200,6 +268,16 @@ def main():
             time.sleep(3600)
     proc = open_window(url)
     api.ui_pid = proc.pid if proc else None      # để trình cập nhật đóng cửa sổ cũ
+    state, tray = {"proc": proc}, None
+    if os.name == "nt":
+        try:
+            tray = setup_tray(eng, url, state)
+            eng.tray = tray
+        except Exception as ex:      # noqa: BLE001
+            logging.info(f"tray: {ex}")
+    elif sys.platform == "darwin":
+        from core.tray import mac_notify
+        eng.notifier = mac_notify
     # Tool chạy tới khi đóng cửa sổ: giao diện gửi "ping" mỗi 3 giây; mất ping 20 giây (và không đang quét) thì thoát.
     # Cửa sổ còn mở (tiến trình Edge riêng còn chạy) thì KHÔNG thoát, dù lâu không có ping
     # (cửa sổ thu nhỏ, máy ngủ qua đêm…). Chỉ khi không theo dõi được tiến trình Edge mới dựa vào ping.
@@ -211,6 +289,9 @@ def main():
         if now - t_prev > 30:                      # máy vừa ngủ / treo lâu -> tính lại từ đầu
             eng.last_ping = time.time()
         t_prev = now
+        if state.get("quit"):
+            break
+        proc = state.get("proc", proc)
         if eng.running:
             continue
         idle = time.time() - eng.last_ping
@@ -219,6 +300,9 @@ def main():
         if idle > (20 if proc is not None else 600):
             break
     eng.stop_req = True
+    if tray:
+        tray.stop()
+        time.sleep(0.5)
     srv.shutdown()
 
 

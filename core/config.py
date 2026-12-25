@@ -32,6 +32,10 @@ DEFAULTS = {
     },
     "zoom": 1.0,                     # Phóng to bảng giá (0.5 – 1.6)
     "dark": False,
+    "co_dinh_cot_minh": True,        # Cố định cột Hoàng Phát 360 khi kéo ngang
+    "xen_ke_shop": True,             # 2 tông nền xen kẽ giữa các shop
+    "khay_he_thong": True,           # Thu nhỏ -> ẩn xuống khay hệ thống (Windows)
+    "bao_re_hon": True,              # Quét xong có giá rẻ hơn Hoàng Phát 360 -> hiện thông báo
 }
 
 

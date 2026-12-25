@@ -518,10 +518,13 @@ async function loadSettings() {
   $("#sModelColors").value = Object.entries(cfg.thu_tu_mau_model || {}).sort((a, b) => rk(a[0]) - rk(b[0]))
     .map(([k, v]) => `${k}: ${v}`).join("\n");
   sw("#sDark", cfg.dark);
+  sw("#sTray", cfg.khay_he_thong !== false);
+  sw("#sNotify", cfg.bao_re_hon !== false);
+  if (window.info && !info.is_win) $("#rowTray").hidden = true;
   dirty(false);
   taskStatus();
 }
-["#sAutoSync", "#sFollow", "#sDark", "#sAuto"].forEach(id => $(id).onclick = () => {
+["#sAutoSync", "#sFollow", "#sDark", "#sAuto", "#sTray", "#sNotify"].forEach(id => $(id).onclick = () => {
   $(id).classList.toggle("on"); dirty();
   if (id === "#sDark") document.body.classList.toggle("dark", sw("#sDark"));
 });
@@ -530,6 +533,7 @@ $("#bSave").onclick = async () => {
   const data = {
     sheet_webapp_url: $("#sWa").value.trim(), sheet_tab: $("#sTab").value.trim() || "GIA_DOI_THU",
     auto_sync_after_scan: sw("#sAutoSync"), tu_tim_dung_luong: sw("#sFollow"), dark: sw("#sDark"),
+    khay_he_thong: sw("#sTray"), bao_re_hon: sw("#sNotify"),
     auto_bat: sw("#sAuto"), auto_phut: Math.max(1, parseInt($("#sAutoMin").value) || 30),
     delay_seconds: Math.max(0, parseFloat(String($("#sDelay").value).replace(",", ".")) || 0),
     luong_trinh_duyet: Math.max(1, Math.min(4, parseInt($("#sBw").value) || 2)),
@@ -684,7 +688,7 @@ async function poll() {
 /* ---------------------------------------------------------------- khởi động */
 (async () => {
   try {
-    const info = await api("info");
+    const info = await api("info"); window.info = info;
     $("#ver").textContent = `v${info.version} · by Duy Anh`;
     document.title = `${info.name} v${info.version}`;
     document.body.classList.toggle("dark", !!info.dark);

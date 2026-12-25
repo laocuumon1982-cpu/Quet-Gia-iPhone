@@ -214,3 +214,9 @@ QuetGiaIPhone.exe --auto     # quét + gửi Sheet rồi thoát
 ## Bản 2.9.29
 - Bảng so sánh: cột **RẺ NHẤT** chia theo từng màu (mỗi màu 1 cột: giá thấp nhất còn hàng + tên shop). Các shop cùng giá thì để trống. Copy sang Excel / Google Sheet cũng chia theo màu (giá và tên shop 2 dòng trong 1 ô).
 - Bản macOS chạy trực tiếp trên chip Apple M (M1–M4), không cần Rosetta; vẫn chạy trên Mac Intel (app có sẵn 2 bộ chạy, tự chọn).
+
+## Bản 2.9.30
+- Windows: tool có biểu tượng ở khay hệ thống (góc phải taskbar). Thu nhỏ cửa sổ là ẩn xuống khay; bấm biểu tượng để mở lại; chuột phải: Mở / Quét ngay / Thoát.
+- Quét xong nếu có giá đối thủ (còn hàng) rẻ hơn Hoàng Phát 360 cùng model + dung lượng + màu thì hiện thông báo pop-up góc phải (chênh nhiều nhất trước). Bấm vào thông báo để mở tool. Quét theo lịch Windows cũng báo. macOS: dùng thông báo của hệ thống.
+- Cài đặt > Chung: bật/tắt "Thu nhỏ ẩn xuống khay" và "Thông báo giá rẻ hơn".
+- Sửa: nút Cố định Hoàng Phát / Màu xen kẽ giờ lưu được khi mở lại tool.

@@ -281,3 +281,36 @@ def compare_to_cells(m, unit="nghin", alt=True):
             row[0]["h"] = 40
         rows.append(row)
     return rows
+
+
+def cheaper_than_mine(rows, my_shop=MY_SHOP):
+    """Các giá đối thủ (còn hàng) RẺ HƠN Hoàng Phát 360 cùng model + dung lượng + màu.
+    Trả về list (model, dung_luong, mau, shop, gia_shop, gia_minh), chênh nhiều nhất trước."""
+    out = []
+    for m in build_compare(rows, [my_shop]):
+        mine = next((s for s in m["shops"] if s["doi_thu"] == my_shop), None)
+        if not mine:
+            continue
+        for cap, cells in mine["cells"].items():
+            for c, r in cells.items():
+                if not (r and r["gia"] and r["trang_thai"] == "Còn hàng"):
+                    continue
+                for s in m["shops"]:
+                    if s is mine:
+                        continue
+                    o = s["cells"].get(cap, {}).get(c)
+                    if o and o["gia"] and o["trang_thai"] == "Còn hàng" and o["gia"] < r["gia"]:
+                        out.append((m["model"], cap, c, s["doi_thu"], o["gia"], r["gia"]))
+    out.sort(key=lambda x: x[5] - x[4], reverse=True)
+    return out
+
+
+def cheaper_message(items, unit="nghin", limit=4):
+    """Nội dung thông báo ngắn (Windows giới hạn ~250 ký tự)."""
+    lines = []
+    for model, cap, c, shop, g, mine in items[:limit]:
+        lines.append(f"{model.replace('iPhone ', '')} {cap} {c}: {shop} {fmt_price(g, unit)} (mình {fmt_price(mine, unit)})")
+    if len(items) > limit:
+        lines.append(f"… và {len(items) - limit} giá khác")
+    msg = "\n".join(lines)
+    return msg if len(msg) <= 250 else msg[:247] + "…"
